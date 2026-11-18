@@ -1,32 +1,19 @@
-
 # Foundation
 
 ## Overview
 
-This section establishes the foundation of the Smart Device Management Platform.
+This section is the entry point for platform-level requirements and release boundaries. The detailed requirements are maintained in one source document to avoid duplicated scope statements.
 
-It defines the platform objectives, requirements, target hardware, supported functionalities, system boundaries and scope of the initial V1 release.
+## Documents
 
-## Topics
-
-| Document | Description | Status |
+| Document | Purpose | Status |
 |---|---|---|
-| [Platform Requirements and Scope](Platform-Requirements.md) | Platform objectives, target hardware, functional requirements, V1 scope and future expansion | Not Started |
-
-## Key Areas
-
-- Platform objectives and intended use cases.
-- Target hardware and device compatibility.
-- Core platform functionalities.
-- Functional and non-functional requirements.
-- V1 features and limitations.
-- Future expansion possibilities.
-- System boundaries, assumptions and dependencies.
+| [Platform Requirements](Platform-Requirements) | Platform goals, V1 hardware, functional requirements, connectivity modes and scope | Draft |
 
 ## Related Sections
 
-- Firmware
-- IoT Core
-- Database
-- Cloud
-- Mobile App
+- [Firmware](../02-Firmware/Firmware)
+- [IoT Core](../03-IoT-Core/IoT-Core)
+- [Database](../04-Database/Database)
+- [Cloud](../05-Cloud/Cloud)
+- [Mobile App](../06-Mobile-App/Mobile-App)

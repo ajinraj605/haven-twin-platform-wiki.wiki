@@ -1,38 +1,39 @@
-
 # Cloud
 
 ## Overview
 
-This section documents the cloud architecture and backend services responsible for connecting the mobile application, cloud infrastructure and connected devices.
+This section documents the backend and AWS services used for user-facing APIs, authorization, device messaging and cloud-side orchestration.
 
-It describes the overall cloud workflow, service integrations, API handling, authentication and security mechanisms.
+## Responsibility Boundaries
+
+- **Amazon Cognito:** Owns user identity, registration/authentication and token issuance.
+- **Backend APIs:** Validate authenticated requests, apply application authorization and coordinate cloud operations. Exact service/API design is pending.
+- **Application database:** Stores device-related application records; it is not the user-account store.
+- **AWS IoT Core:** Provides the cloud device communication path and device-shadow functionality.
+- **Local LAN path:** Is separate from the cloud path. It supports local control during an internet outage when the phone and module are on the same reachable network.
+
+## Planned AWS Service Integrations
+
+The initial project breakdown references **AWS Lambda** and **Amazon SQS** for backend processing and orchestration. Their exact responsibilities, triggers, queue design and message contracts are to be defined in the cloud architecture and workflow documents; do not infer those details from this overview.
 
 ## Topics
 
-| Document | Description | Status |
+| Topic | Description | Status |
 |---|---|---|
-| Cloud Architecture | Overall cloud architecture and service interactions | Not Started |
-| Cloud Workflow | End-to-end cloud processing workflow | Not Started |
-| Backend APIs | Backend API structure and functionality | Not Started |
-| Authentication | User authentication and token management | Not Started |
-| Device Security | Device identity, certificates and IoT policies | Not Started |
-| Data Security | Encryption and access control | Not Started |
+| Cloud Architecture | AWS components and service interactions | Pending |
+| Cloud Workflow | Request and device-command processing | Pending |
+| Backend APIs | Mobile-to-cloud API definitions | Pending |
+| Authentication and Authorization | Cognito integration, token validation and access rules | Pending |
+| Device Security | IoT identity, certificates and IoT policies | Pending |
+| Data Security | Encryption and data-access controls | Pending |
 
-## Key Areas
+## Design Note
 
-- AWS cloud infrastructure.
-- AWS IoT Core integration.
-- Backend processing and service orchestration.
-- AWS Lambda and SQS integration.
-- Mobile application and cloud communication.
-- Device-to-cloud and cloud-to-device communication.
-- User authentication and authorization.
-- Device access management.
-- Data encryption and security.
+The cloud path must not be treated as the only way to control a device. The V1 local LAN control requirement is defined in [Platform Requirements](Platform-Requirements) and the firmware connectivity workflow.
 
 ## Related Sections
 
-- Firmware
-- IoT Core
-- Database
-- Mobile App
+- [Firmware](Firmware)
+- [IoT Core](IoT-Core)
+- [Database](Database)
+- [Mobile App](Mobile-App)

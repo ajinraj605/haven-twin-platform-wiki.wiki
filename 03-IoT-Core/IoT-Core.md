@@ -1,35 +1,28 @@
-
 # IoT Core
 
 ## Overview
 
-This section documents the integration between connected devices and AWS IoT Core.
-
-It defines how devices establish secure cloud connectivity, exchange messages and synchronize their operational states through MQTT and device shadows.
+This section defines the cloud-connected device communication responsibilities of AWS IoT Core. It covers the cloud MQTT path and device-shadow interaction; it does not define the local LAN control path.
 
 ## Topics
 
-| Document | Description | Status |
+| Topic | Description | Status |
 |---|---|---|
-| Device Registration | Device identity and registration information | Not Started |
-| MQTT Communication | Topic structure and message payloads | Not Started |
-| Device Shadow | Desired and reported device states | Not Started |
-| Device Metadata | Information maintained in AWS IoT Core | Not Started |
-| Connectivity Management | Connection status and offline handling | Not Started |
+| Device Identity | IoT Thing, certificate and policy requirements | Pending |
+| MQTT Contract | Topic structure, payloads and acknowledgements | Pending |
+| Device Shadow | Desired/reported state structure and synchronization | Pending |
+| Device Metadata | IoT Core attributes required for device connectivity | Pending |
+| Reconnection | Cloud reconnect and state reconciliation after offline periods | Pending |
 
-## Key Areas
+## Responsibility Boundary
 
-- AWS IoT Core configuration.
-- Device identity and certificates.
-- IoT policies and permissions.
-- MQTT topic naming conventions.
-- Message payload structure.
-- Device shadow structure.
-- Desired and reported state synchronization.
-- Device connectivity and status monitoring.
+- AWS IoT Core provides cloud device connectivity and MQTT messaging.
+- The device shadow represents the agreed cloud-side desired and reported state.
+- The application database remains the application-level store for device records.
+- Local LAN control must continue to work without AWS IoT Core when the mobile device and module are on the same reachable local network.
 
 ## Related Sections
 
-- Firmware
-- Database
-- Cloud
+- [Firmware](Firmware)
+- [Database](Database)
+- [Cloud](Cloud)

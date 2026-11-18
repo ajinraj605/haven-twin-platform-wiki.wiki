@@ -1,0 +1,27 @@
+# Smart Device Management Platform
+
+- [Home](Home)
+
+## 01 · Foundation
+- [Foundation](Foundation)
+- [Platform Requirements](Platform-Requirements)
+
+## 02 · Firmware
+- [Firmware](Firmware)
+- [Firmware Workflow Diagram](Firmware-Workflow-Diagram)
+- [Firmware Workflow](Firmware-Workflow)
+
+## 03 · IoT Core
+- [IoT Core](IoT-Core)
+
+## 04 · Database
+- [Database](Database)
+
+## 05 · Cloud
+- [Cloud](Cloud)
+
+## 06 · Mobile App
+- [Mobile App](Mobile-App)
+
+## 07 · Appendix
+- [Appendix](Appendix)

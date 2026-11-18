@@ -1,35 +1,42 @@
-
 # Firmware
 
 ## Overview
 
-This section documents the firmware architecture, development workflow and device-level functionality of the platform.
+This section documents the custom firmware for the V1 Sonoff RE5V1C module. The factory firmware is to be replaced with firmware developed for this platform.
 
-It covers how devices are initialized, provisioned, configured and connected to the cloud infrastructure.
+Firmware must support the V1 device functions and keep local LAN control independent of cloud availability when the phone and module share a reachable local network.
 
-## Topics
+## Documents
 
-| Document | Description | Status |
+| Document | Purpose | Status |
 |---|---|---|
-| Firmware Workflow | Overall firmware execution and operation flow | Not Started |
-| Device Provisioning | Wi-Fi/BLE pairing and device onboarding | Not Started |
-| Cloud Communication | MQTT topics, payloads and communication handling | Not Started |
-| Device Configuration | Device settings and configuration management | Not Started |
-| Offline Behaviour | Device behaviour during network or cloud disconnection | Not Started |
+| [Firmware Workflow Diagram](Firmware-Workflow-Diagram) | High-level startup, provisioning, connectivity and command flow | Draft |
+| [Firmware Workflow](Firmware-Workflow) | Step-by-step explanation of the workflow and unresolved implementation choices | Draft |
 
-## Key Areas
+## Firmware Responsibilities
 
-- Firmware architecture and execution flow.
-- Device initialization and configuration.
-- Wi-Fi and BLE provisioning.
-- Device identity and credential management.
-- MQTT communication with AWS IoT Core.
-- Device state synchronization.
-- Relay control and supported operating modes.
-- Firmware version management and updates.
+- Initialize the device and its relay hardware.
+- Load or establish device configuration and network credentials.
+- Support the agreed provisioning process.
+- Join the configured Wi-Fi/LAN network.
+- Provide a local LAN control path.
+- Establish cloud connectivity and MQTT communication when internet access is available.
+- Process ON/OFF and inching commands.
+- Participate in scheduled operations; schedule execution ownership is TBD.
+- Report the relay state through local and cloud paths where available.
+
+## Topics to Document Next
+
+- Provisioning and credential lifecycle.
+- LAN transport, discovery and local authorization.
+- MQTT topics and payload contracts.
+- Device Shadow desired/reported-state contract.
+- Relay defaults, restart behaviour and failure handling.
+- Scheduling execution and offline behaviour.
+- Firmware update strategy.
 
 ## Related Sections
 
-- Foundation
-- IoT Core
-- Cloud
+- [Platform Requirements](../01-Foundation/Platform-Requirements)
+- [IoT Core](../03-IoT-Core/IoT-Core.md)
+- [Cloud](../05-Cloud/Cloud)
