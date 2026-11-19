@@ -12,6 +12,8 @@ Firmware must support the V1 device functions and keep local LAN control indepen
 |---|---|---|
 | [Firmware Workflow Diagram](Firmware-Workflow-Diagram) | High-level startup, provisioning, connectivity and command flow | Draft |
 | [Firmware Workflow](Firmware-Workflow) | Step-by-step explanation of the workflow and unresolved implementation choices | Draft |
+| [Device Onboarding and Provisioning](04-Device-Onboarding-and-Provisioning.md) | Device registration, Wi-Fi/BLE pairing, claiming and credential provisioning | Draft |
+| [Firmware-to-Cloud Communication Contract](05-Firmware-Cloud-Communication-Contract.md) | MQTT topics, payloads, device shadows and offline communication | Draft |
 
 ## Firmware Responsibilities
 
