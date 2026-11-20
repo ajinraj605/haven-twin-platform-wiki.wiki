@@ -129,7 +129,7 @@ The provisioning and manufacturing process must account for:
 - Authentication with AWS IoT Core.
 - Protection against unauthorized credential access.
 
-Device certificates and private keys must not be shared between devices.
+Device certificates and private keys must not be shared between devices. 
 
 The certificate generation, injection, storage and rotation mechanisms are TBD.
 

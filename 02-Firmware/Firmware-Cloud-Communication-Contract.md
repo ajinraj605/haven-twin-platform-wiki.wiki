@@ -243,7 +243,7 @@ LAN is the preferred communication path for local control. The detailed handling
 
 | ID | Item | Decision Required | Status |
 |---|---|---|---|
-| COM-01 | MQTT Topics | Finalize topic naming convention | TBD |
+| COM-01 | MQTT Topics | Finalize the topic naming convention | TBD |
 | COM-02 | MQTT QoS | Define delivery guarantees | TBD |
 | COM-03 | Payload Schema | Finalize message structures | TBD |
 | COM-04 | LAN Communication | Select local communication protocol | TBD |
