@@ -10,6 +10,8 @@
 - [Firmware](Firmware)
 - [Firmware Workflow Diagram](Firmware-Workflow-Diagram)
 - [Firmware Workflow](Firmware-Workflow)
+- [Device Onboarding and Provisioning](Device-Onboarding-and-Provisioning)
+- [Firmware Cloud Communication Contract](Firmware-Cloud-Communication-Contract)
 
 ## 03 · IoT Core
 - [IoT Core](IoT-Core)
