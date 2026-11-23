@@ -21,6 +21,7 @@
 
 ## 05 · Cloud
 - [Cloud](Cloud)
+- [Cloud Architecture Diagram](Cloud-Architecture-Diagram)
 
 ## 06 · Mobile App
 - [Mobile App](Mobile-App)
