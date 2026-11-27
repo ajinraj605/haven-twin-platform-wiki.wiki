@@ -10,7 +10,7 @@ This section defines the platform baseline and V1 boundaries. The detailed requi
 
 ## Architecture Sections
 
-- [Firmware](../02-Firmware/Firmware)
+- [Firmware](Firmware)
 - [AWS IoT Core](../03-IoT-Core/IoT-Core)
 - [Application Database](../04-Database/Database)
 - [Cloud](../05-Cloud/Cloud)
