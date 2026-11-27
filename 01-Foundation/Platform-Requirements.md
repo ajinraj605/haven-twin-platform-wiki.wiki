@@ -1,105 +1,88 @@
-# Platform Requirements and Scope
+# Platform Requirements
 
-## 1. Purpose
+## 1. Product Purpose
 
-Define the platform baseline and the V1 implementation boundary. The platform is a general-purpose connected-device management system; it is not limited to gate automation or any single application.
+The Smart Device Management Platform is a general-purpose connected-device control and management system. Gate automation is one supported use case, not the platform's defining scope.
 
 ## 2. V1 Hardware Baseline
 
-| Item | V1 decision |
+| Item | V1 baseline |
 |---|---|
-| Target module | Sonoff RE5V1C |
-| Firmware | Replace factory firmware with custom-developed firmware |
-| Switching interface | Module relay output |
-| Device category | Wi-Fi-connected switching/control module |
+| Module | Sonoff RE5V1C |
+| Wi-Fi SoC | ESP8285 |
+| Firmware | Replace stock firmware with platform firmware |
+| Output | Single relay / dry-contact output |
+| Wi-Fi onboarding | Physical-button-triggered Wi-Fi SoftAP |
 
-The RE5V1C is the selected V1 hardware. Support for other hardware models is not implied by this selection and requires a separate compatibility decision.
+The current device uses a temporary SoftAP opened after a physical-button long-press during normal runtime. The mobile app connects to the device and reads its identity from a local device-information endpoint.
 
 ## 3. V1 Functional Requirements
 
 | ID | Requirement | Description |
 |---|---|---|
-| FR-01 | Relay ON/OFF | A user can request the relay to turn ON or OFF and view the device's reported relay state. |
-| FR-02 | Inching | The relay can be activated for a configured duration and then deactivated automatically. Exact duration limits and defaults are TBD. |
-| FR-03 | Scheduling | A user can create, manage, enable and disable scheduled device operations. Schedule recurrence and execution location are TBD. |
-| FR-04 | Cloud control | A device can receive supported commands through the cloud-connected device communication path when internet and cloud connectivity are available. |
-| FR-05 | LAN control | A user can control the device locally when the mobile device and module are connected to the same reachable local network. This path must not require internet access. |
-| FR-06 | Device onboarding | A device can be provisioned, registered and associated with an account. Detailed onboarding flow is documented in the relevant implementation design. |
-| FR-07 | State reporting | The device reports its relay state through the available local and cloud communication paths. The exact state contract is defined in the IoT Core and firmware design. |
+| FR-01 | Relay ON/OFF | Request relay ON or OFF and read the device-reported electrical relay state. |
+| FR-02 | Inching | Activate the relay for a requested duration, then deactivate it automatically. Runtime limits must be validated on hardware. |
+| FR-03 | Scheduling | Create and manage schedules. V1 schedule evaluation is performed locally by the device using synchronized schedule configuration. |
+| FR-04 | Cloud control | Accept remote commands through AWS IoT Core when the device has internet connectivity. |
+| FR-05 | LAN control | Control the device directly over the local network without internet access. |
+| FR-06 | Provisioning and claiming | Discover the device over SoftAP, configure Wi-Fi, register its cloud identity and associate it with an authenticated user. |
+| FR-07 | State reporting | Report the actual relay output state locally and to AWS IoT Core when cloud connectivity is available. |
+| FR-08 | Ownership release | Allow the current owner to release a device through an authenticated backend workflow so it can be recommissioned by another owner. |
 
-## 4. Connectivity Requirements
+## 4. Connectivity Behaviour
 
-The platform has two distinct control paths:
-
-| Path | When it is available | Dependency |
-|---|---|---|
-| Local LAN control | The mobile device and module are on the same reachable local network | Local Wi-Fi/LAN connectivity; internet is not required |
-| Cloud control | The device, mobile application and cloud services can reach the required internet services | Internet connectivity and cloud service availability |
-
-**Internet-outage requirement:** If internet access is unavailable but the local network remains operational, the mobile application must still be able to control the module over the LAN. The local control path must not depend on AWS IoT Core or another internet-hosted service being reachable.
-
-LAN control is not available if the local network itself is unavailable, the mobile device is not on that network, or network isolation/firewall rules prevent local communication.
-
-The LAN transport protocol, device discovery method, local authorization and cloud/LAN command-selection behaviour are not yet specified. These are open design decisions, not assumptions.
-
-## 5. Platform Responsibility Boundaries
-
-| Component | Responsibility / boundary |
+| Situation | Expected behaviour |
 |---|---|
-| Custom firmware | Device initialization, relay behaviour, inching, local LAN command handling and cloud device communication |
-| Mobile application | User interface, authentication flow, device onboarding and command initiation over the applicable control path |
-| Amazon Cognito | User identity, registration/authentication and token issuance. User credentials are not stored in the application database. |
-| Cloud backend | Application APIs, authorization checks and cloud-side orchestration. Exact AWS service mapping is documented in the Cloud section. |
-| AWS IoT Core | Cloud device connectivity, MQTT messaging and device-shadow functionality. It is not the local LAN control path. |
-| Application database | Device-related application records and metadata. It is not a user-account or credential store. |
+| LAN and internet available | Prefer direct LAN control when the phone can reach the device; cloud remains available for remote use and synchronization. |
+| LAN available, internet unavailable | LAN control continues. Cloud MQTT reconnects independently. |
+| LAN unavailable, internet available | Local control is unavailable; cloud control can operate if the device and backend remain connected. |
+| Both unavailable | App control is unavailable. Device-local behaviour and relay safety rules still apply. |
 
-For device ownership, a device record may reference the Cognito `sub` value as an external owner identifier. This does not create a locally managed user record; confirm the exact field and access rules in the database schema.
+A local-network outage is different from an internet outage. LAN operation is possible only while the phone and device remain on the same reachable network.
 
-## 6. V1 Scope
+## 5. Identity and Trust
 
-### Included
+- The device's Wi-Fi **station MAC address** is the canonical hardware identifier stored as `macAddress`.
+- The app obtains this value from the device after joining its SoftAP and calling the local device-information endpoint. No printed identifier, QR code or customer-entered identifier is part of onboarding.
+- MAC address is an identifier, not an authentication secret. AWS IoT authentication uses a unique per-device X.509 certificate after activation.
+- The AWS IoT Thing name is derived from the MAC address and is created during first successful cloud activation, not at the factory.
+- Amazon Cognito owns user identity. The application database stores Cognito `sub` as the user reference for device ownership.
+- Initial claiming requires an authenticated app session, a matching available factory-inventory record and a user-initiated physical setup action. A MAC match alone is not proof of hardware authenticity.
 
-- Sonoff RE5V1C as the V1 target module.
-- Replacement of the factory firmware with custom firmware.
-- Device provisioning and registration.
-- Relay ON/OFF control.
-- Configurable inching operation.
-- Scheduled device operations.
-- Remote cloud control.
-- Local LAN control during internet outages when the mobile device and module remain on the same reachable LAN.
-- Cognito-based user identity and authentication.
-- Device-related application records in the database.
-- AWS IoT Core integration and device-state reporting.
+See [Thing Registry and Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity), [Database Data Model](../04-Database/Database-Data-Model), [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming) and [Device Ownership and Deprovisioning](../02-Firmware/Device-Ownership-and-Deprovisioning).
 
-### Not Included in V1
+## 6. Platform Responsibility Boundaries
 
-- Additional custom hardware designed with external sensor inputs.
-- Gate-position sensing or other physical-equipment feedback requiring those future inputs.
-- A claim that relay state alone confirms the physical position of a gate or other equipment.
-- Support for other device models without a separate compatibility decision.
+| Component | Responsibility |
+|---|---|
+| Device firmware | Relay control, inching, local API, local schedules, Wi-Fi, SoftAP provisioning and AWS IoT MQTT client |
+| Mobile application | Cognito sign-in, SoftAP connection, device identity discovery, Wi-Fi onboarding, LAN/cloud control and device presentation |
+| Amazon Cognito | User registration, authentication and token issuance |
+| Backend APIs | Cognito JWT validation, user/device authorization, factory-inventory checks, activation reservation, provisioning-claim issuance and application operations |
+| Application database | Factory inventory, activation sessions, device metadata, user-device association and application configuration |
+| AWS IoT Core | Device certificates, Thing registry, MQTT messaging, Fleet Provisioning and Device Shadow |
 
-## 7. Example Applications
+## 7. V1 Scope and Future Scope
 
-The core functions are intended to be reusable across multiple applications. Examples include general electrical load switching, appliance control, scheduled equipment operation and gate control. Gate operation is one use case for inching; it does not define or limit the platform's overall purpose.
+**V1 included:** RE5V1C custom firmware, relay ON/OFF, inching, local schedules, SoftAP Wi-Fi provisioning, one active owner per device with authenticated release/recommissioning, AWS IoT Core communication, remote control and LAN control.
 
-## 8. Future Direction
+**Future scope:** BLE as an optional provisioning transport for future compatible hardware; sensor inputs and gate-position feedback; multi-user sharing; support for additional qualified hardware models; advanced automation.
 
-A later hardware revision may add input interfaces for external sensors. This could support reporting physical equipment conditions, such as gate-open or gate-closed position. That hardware and its sensor functionality are future possibilities only and are outside the current V1 scope.
+## 8. V1 Decisions
 
-## 9. Open Decisions
-
-| ID | Decision | Status |
+| ID | Decision | V1 position |
 |---|---|---|
-| OD-01 | LAN command transport and local API | TBD |
-| OD-02 | Device discovery on the local network | TBD |
-| OD-03 | Authentication/authorization for local LAN commands | TBD |
-| OD-04 | Behaviour when LAN and cloud commands arrive close together | TBD |
-| OD-05 | State reconciliation after cloud connectivity returns | TBD |
-| OD-06 | Schedule execution location and behaviour during internet outages | TBD |
-| OD-07 | Inching duration limits, defaults and interruption behaviour | TBD |
-| OD-08 | Provisioning method and credential lifecycle | TBD |
-| OD-09 | Exact device ownership reference and database fields | TBD |
+| PL-01 | Device identifier | Wi-Fi station MAC address, normalized uppercase colon-separated in application data |
+| PL-02 | Identity discovery | Read `macAddress` from the device-information endpoint after SoftAP connection |
+| PL-03 | Provisioning transport | Wi-Fi SoftAP, opened only by a user long-press after normal startup |
+| PL-04 | AWS Thing creation | First successful AWS Fleet Provisioning `RegisterThing` during user activation |
+| PL-05 | Device cloud identity | Unique X.509 client certificate per device; no shared permanent fleet certificate |
+| PL-06 | Claiming model | One active Cognito owner per device; authenticated release and recommissioning are supported; simultaneous sharing is out of scope |
+| PL-07 | Local control | HTTP API over LAN with mDNS discovery; authenticated local session required |
+| PL-08 | Command conflict | Firmware serializes commands; last successfully applied command determines actual relay state |
+| PL-09 | Cloud state | Device Shadow reports actual state and holds durable configuration; one-shot actions use MQTT commands |
+| PL-10 | Schedules | Schedule definitions are application-managed and synchronized to the device for local execution |
 
-## 10. Change Control
+## 9. Known Hardware Limitations
 
-Changes to the V1 hardware, core functionality or scope must be recorded here after they are agreed. Detailed implementation choices belong in the relevant Firmware, IoT Core, Database, Cloud or Mobile App documents.
+The selected RE5V1C/ESP8285 carries material credential-protection and product-lifecycle limitations. Treat production suitability as an explicit release gate; see [Security and Production Readiness](../07-Appendix/Security-and-Production-Readiness) for the evidence and required controls.

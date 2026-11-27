@@ -1,19 +1,17 @@
 # Foundation
 
-## Overview
-
-This section is the entry point for platform-level requirements and release boundaries. The detailed requirements are maintained in one source document to avoid duplicated scope statements.
+This section defines the platform baseline and V1 boundaries. The detailed requirements are maintained in [Platform Requirements](Platform-Requirements).
 
 ## Documents
 
-| Document | Purpose | Status |
-|---|---|---|
-| [Platform Requirements](Platform-Requirements) | Platform goals, V1 hardware, functional requirements, connectivity modes and scope | Draft |
+| Document | Purpose |
+|---|---|
+| [Platform Requirements](Platform-Requirements) | V1 hardware, features, connectivity and release scope |
 
-## Related Sections
+## Architecture Sections
 
 - [Firmware](../02-Firmware/Firmware)
-- [IoT Core](../03-IoT-Core/IoT-Core)
-- [Database](../04-Database/Database)
+- [AWS IoT Core](../03-IoT-Core/IoT-Core)
+- [Application Database](../04-Database/Database)
 - [Cloud](../05-Cloud/Cloud)
 - [Mobile App](../06-Mobile-App/Mobile-App)

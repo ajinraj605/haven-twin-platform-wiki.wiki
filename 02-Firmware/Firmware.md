@@ -1,44 +1,28 @@
 # Firmware
 
-## Overview
-
-This section documents the custom firmware for the V1 Sonoff RE5V1C module. The factory firmware is to be replaced with firmware developed for this platform.
-
-Firmware must support the V1 device functions and keep local LAN control independent of cloud availability when the phone and module share a reachable local network.
+Custom firmware replaces the stock firmware on the V1 Sonoff RE5V1C. This page is the firmware index; detailed flows are maintained in focused documents.
 
 ## Documents
 
-| Document | Purpose | Status |
-|---|---|---|
-| [Firmware Workflow Diagram](Firmware-Workflow-Diagram) | High-level startup, provisioning, connectivity and command flow | Draft |
-| [Firmware Workflow](Firmware-Workflow) | Step-by-step explanation of the workflow and unresolved implementation choices | Draft |
-| [Device Onboarding and Provisioning](04-Device-Onboarding-and-Provisioning.md) | Device registration, Wi-Fi/BLE pairing, claiming and credential provisioning | Draft |
-| [Firmware-to-Cloud Communication Contract](05-Firmware-Cloud-Communication-Contract.md) | MQTT topics, payloads, device shadows and offline communication | Draft |
+| Document | Responsibility |
+|---|---|
+| [Firmware Workflow Diagram](Firmware-Workflow-Diagram) | Startup, runtime services and event flow |
+| [Firmware Workflow](Firmware-Workflow) | Runtime behaviour and execution rules |
+| [Device Onboarding and Provisioning](Device-Onboarding-and-Provisioning) | Onboarding lifecycle index |
+| [Factory Provisioning](Factory-Provisioning) | Manufacturing station, programmed data and factory acceptance |
+| [Device Activation and Claiming](Device-Activation-and-Claiming) | User setup, temporary AWS claim, certificate issuance and Thing creation |
+| [Firmware-to-Cloud Communication Contract](Firmware-Cloud-Communication-Contract) | Pointer to the authoritative MQTT/Shadow contract |
 
 ## Firmware Responsibilities
 
-- Initialize the device and its relay hardware.
-- Load or establish device configuration and network credentials.
-- Support the agreed provisioning process.
-- Join the configured Wi-Fi/LAN network.
-- Provide a local LAN control path.
-- Establish cloud connectivity and MQTT communication when internet access is available.
-- Process ON/OFF and inching commands.
-- Participate in scheduled operations; schedule execution ownership is TBD.
-- Report the relay state through local and cloud paths where available.
+- Initialize hardware and place the relay into the electrically validated safe state.
+- Read the station MAC address and load provisioned configuration.
+- Connect to configured Wi-Fi and expose the local control API.
+- Accept physical-button events for user-initiated SoftAP setup mode.
+- Execute ON/OFF, inching and locally cached schedules through one serialized command handler.
+- Connect to AWS IoT Core with the device-specific X.509 identity.
+- Report actual relay state and firmware version.
 
-## Topics to Document Next
+## Hardware Constraints
 
-- Provisioning and credential lifecycle.
-- LAN transport, discovery and local authorization.
-- MQTT topics and payload contracts.
-- Device Shadow desired/reported-state contract.
-- Relay defaults, restart behaviour and failure handling.
-- Scheduling execution and offline behaviour.
-- Firmware update strategy.
-
-## Related Sections
-
-- [Platform Requirements](../01-Foundation/Platform-Requirements)
-- [IoT Core](../03-IoT-Core/IoT-Core.md)
-- [Cloud](../05-Cloud/Cloud)
+The RE5V1C/ESP8285 is the V1 engineering/pilot target. Review [Security and Production Readiness](../07-Appendix/Security-and-Production-Readiness) before production decisions; hardware-specific programming details are in [Factory Provisioning](Factory-Provisioning).

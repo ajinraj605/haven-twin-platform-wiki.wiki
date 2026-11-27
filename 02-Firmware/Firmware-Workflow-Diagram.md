@@ -1,136 +1,67 @@
-
 # Firmware Workflow Diagram
 
 ## Purpose
 
-This diagram shows the proposed high-level firmware workflow for the V1 Sonoff RE5V1C module. It is a workflow reference, not a final implementation specification. Items marked TBD in [Firmware Workflow](Firmware-Workflow.md) must be resolved before implementation details are fixed.
+V1 runtime flow for the RE5V1C custom firmware. Factory preparation is documented separately in [Factory Provisioning](Factory-Provisioning); user activation is described in [Device Activation and Claiming](Device-Activation-and-Claiming).
 
-## Workflow
+## Runtime Workflow
 
 ```mermaid
 flowchart TD
-    A([Power on or reset]) --> B[Initialize hardware and firmware]
-    B --> C[Load saved device and network configuration]
-    C --> D[Initialize relay and common command handling]
+    A([Power on or reset]) --> B[Initialize MCU GPIO relay driver and watchdog]
+    B --> C[Read station MAC and load persistent configuration]
+    C --> D[Apply validated relay-safe startup behaviour]
+    D --> E{Valid Wi-Fi configuration?}
+    E -- Yes --> F[Join configured Wi-Fi network]
+    E -- No --> G[Remain unprovisioned and await runtime setup event]
+    F --> H[Start LAN API and mDNS discovery]
+    H --> I[Start MQTT client independently]
+    I --> J{AWS IoT Core reachable?}
+    J -- Yes --> K[Connect using device X.509 certificate]
+    J -- No --> L[Retry cloud connection with backoff]
+    L --> J
+    K --> M[Publish actual state and synchronize Shadow]
+    H --> N[Receive local LAN command]
+    K --> O[Receive cloud MQTT command]
+    P[Local schedule trigger] --> Q[Common serialized command handler]
+    N --> Q
+    O --> Q
+    Q --> R{Operation}
+    R -- Set relay --> S[Apply ON or OFF]
+    R -- Inching --> T[Activate relay and start timer]
+    T --> U[Deactivate relay when timer expires]
+    S --> V[Read actual relay output state]
+    U --> V
+    V --> W[Update local reported state and revision]
+    W --> X[Notify LAN clients]
+    W --> Y{Cloud connected?}
+    Y -- Yes --> Z[Publish status and update reported Shadow]
+    Y -- No --> AA[Persist latest state for later report]
+    AA --> AB[Report current state after reconnect]
+    AB --> Z
 
-    D --> E{Device provisioned?}
-    E -- No --> F[Wait for user-initiated provisioning]
-    E -- Yes --> G[Connect to configured local network]
-    F --> G
-
-    G --> H{Local network available?}
-    H -- No --> I[Retry network connection]
-    I --> G
-
-    H -- Yes --> J[Start local LAN control service]
-    J --> K[Start cloud MQTT client]
-
-    K --> L{Internet and AWS IoT Core available?}
-    L -- Yes --> M[Connect to AWS IoT Core]
-    L -- No --> N[Retry cloud connection independently]
-    N --> L
-
-    M --> O[Synchronize device state with cloud]
-
-    J --> P[Receive local LAN command]
-    M --> Q[Receive cloud command and synchronize state]
-
-    P --> R[Pass command to common command handler]
-    Q --> R
-    S[Schedule trigger<br/>Execution location TBD] --> R
-
-    R --> T{Requested operation}
-    T -- ON or OFF --> U[Apply requested relay state]
-    T -- Inching --> V[Activate relay and start configured timer]
-    V --> W[Deactivate relay when timer expires]
-
-    U --> X[Update reported relay state]
-    W --> X
-
-    X --> Y[Make updated state available to LAN clients]
-    X --> Z{Cloud connection available?}
-
-    Z -- Yes --> AA[Publish updated state to AWS IoT Core / Shadow]
-    Z -- No --> AB[Retain latest state for synchronization]
-    AB --> AC[Synchronize state after cloud reconnection]
-    AC --> AA
-
-    AA --> AD[Maintain synchronized state for remote access]
-
-    E -. User long-press interrupt .-> AE[Activate BLE provisioning mode]
-    AE --> AF[Discover and connect through BLE]
-    AF --> AG[Receive Wi-Fi credentials]
-    AG --> AH[Save and validate configuration]
-    AH --> AI[Reconnect using updated configuration]
-    AI --> J
+    B --> BTN[Enable button event handling after runtime initialization]
+    BTN --> ARM[Wait for button release before arming]
+    ARM --> EDGE[Wait for a new press edge]
+    EDGE --> AC[Debounce and measure long-press in task context]
+    AC --> AD[Open temporary Wi-Fi SoftAP]
+    AD --> AE[Wait for local app provisioning session]
+    AE --> AF[Receive provisioning package; production channel security is a release gate]
+    AF --> AG[Save settings and join customer Wi-Fi]
+    AG --> H
 ```
 
-## BLE Provisioning Interrupt
+## Provisioning Trigger Rule
 
-BLE provisioning is triggered through a physical button long-press.
+- The boot sequence does not inspect button state to decide whether to provision.
+- Button-event handling is armed only after runtime initialization and after the button has been released. A new press edge must occur before long-press timing begins. A button held during boot cannot trigger provisioning; the user must release it and press again.
+- A debounced long-press event requests SoftAP mode.
+- The GPIO interrupt handler must only signal a task/event. It must not start Wi-Fi, allocate large buffers or perform provisioning work inside the interrupt service routine.
+- Missing credentials, Wi-Fi loss or cloud loss must not automatically open setup mode.
+- The app discovers the active setup network, connects through the OS Wi-Fi connection flow and reads `macAddress` from the local device-information endpoint.
 
-The provisioning mechanism operates as an interrupt-driven event and is independent of the normal boot sequence.
+## Control and Synchronization
 
-Expected behaviour:
+LAN commands, MQTT commands and schedule triggers enter the same serialized command handler. The relay state reported by firmware is the electrical output state, not confirmation of the physical state of connected equipment.
 
-1. The device boots and initializes the firmware normally.
-2. The firmware loads the saved device and network configuration.
-3. Normal device operation begins.
-4. A long-press of the physical button triggers the provisioning interrupt.
-5. The firmware activates BLE provisioning mode.
-6. The mobile application discovers and connects to the device through BLE.
-7. Wi-Fi credentials are transferred to the device.
-8. The device saves the new configuration and reconnects to the configured network.
-
-The firmware must not check whether the button is being pressed during boot to determine whether provisioning mode should be activated.
-
-Network disconnection or cloud unavailability must not automatically activate provisioning mode.
-
-## LAN Control and Cloud Synchronization
-
-The platform supports both local LAN control and cloud-based remote control.
-
-### LAN Control
-
-When the mobile application and device are connected to the same local network:
-
-- LAN communication is the preferred control path.
-- Commands are delivered directly to the device over the local network.
-- Device operations do not depend on internet connectivity.
-- Local device status is updated after successful operations.
-
-### Cloud Communication
-
-AWS IoT Core provides cloud connectivity for remote device management.
-
-- The device maintains an MQTT connection whenever internet connectivity is available.
-- Device state is synchronized with AWS IoT Core.
-- Cloud synchronization enables remote status monitoring and control.
-- Cloud connectivity operates independently of the local LAN service.
-
-### Internet Outage
-
-When internet connectivity is unavailable but the local network remains operational:
-
-- LAN control continues to function.
-- Relay operations remain available locally.
-- Cloud communication retries independently.
-- Device state is synchronized with AWS IoT Core when connectivity is restored.
-
-### State Synchronization
-
-The device's actual reported state must be synchronized with the cloud.
-
-This ensures that remote clients receive updated device information even when the operation was initiated locally.
-
-The exact synchronization, conflict-resolution and reconnection policies are TBD.
-
-## Scheduling
-
-The firmware must support scheduled device operations.
-
-The execution location and offline scheduling behaviour are yet to be finalized.
-
-## Related Document
-
-See [Firmware Workflow](Firmware-Workflow.md) for the step-by-step explanation and open design decisions.
+One-shot relay actions use MQTT command messages. Durable configuration uses Device Shadow. This separation prevents an old desired relay command from being replayed as stale state after an offline LAN operation.

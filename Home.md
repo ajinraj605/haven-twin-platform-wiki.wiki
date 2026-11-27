@@ -2,51 +2,44 @@
 
 ## Overview
 
-This wiki is the working technical reference for the Smart Device Management Platform. It is organized by system area so that engineers and AI development tools can locate requirements, workflows, interfaces and design decisions without relying on duplicated summaries.
+This wiki is the engineering reference for the Smart Device Management Platform. It separates product scope, firmware, AWS IoT contracts, application data and cloud workflows so each technical topic has one authoritative document.
 
-V1 uses the **Sonoff RE5V1C** as its target module with custom firmware replacing the factory firmware. The platform is general-purpose; gate control is one example application, not the platform's only use case.
+V1 targets the **Sonoff RE5V1C (ESP8285)** with custom firmware replacing the stock firmware. The platform is general-purpose; gate automation is one supported use case.
+
+## V1 Architecture Decisions
+
+- Canonical hardware identity: the device's Wi-Fi **station MAC address**, stored as `macAddress`.
+- The mobile app discovers `macAddress` from the connected device's local provisioning endpoint after joining its temporary SoftAP.
+- Customer Wi-Fi setup uses a physical-button-triggered SoftAP during normal runtime. BLE remains a possible provisioning transport for future compatible hardware.
+- Factory provisioning flashes firmware, reads the station MAC, records factory inventory and runs acceptance tests. It does not create the customer AWS IoT Thing or install a permanent device certificate.
+- The AWS IoT Thing and permanent X.509 certificate are created during first customer activation through AWS IoT Fleet Provisioning.
+- Amazon Cognito manages user identity. The backend validates Cognito tokens and associates `macAddress` with Cognito `sub` after successful activation.
+- LAN control and local schedules remain independent of cloud availability when local network and device-time conditions allow.
+- Device Shadow stores durable configuration and reported state; one-shot ON/OFF/inching operations use command messages.
 
 ## Documentation Map
 
 | Section | Start here | Purpose |
 |---|---|---|
-| Foundation | [Foundation](Foundation) | Platform requirements, hardware baseline and release scope |
-| Firmware | [Firmware](Firmware) | Device firmware workflow and implementation responsibilities |
-| IoT Core | [IoT Core](IoT-Core) | AWS IoT Core, MQTT and device-shadow responsibilities |
-| Database | [Database](Database) | Application data boundaries and device records |
-| Cloud | [Cloud](Cloud) | Backend services, authentication and cloud command path |
-| Mobile App | [Mobile App](Mobile-App) | User-facing workflows and device control |
-| Appendix | [Appendix](Appendix) | Glossary, references and supporting material |
+| Foundation | [Foundation](01-Foundation/Foundation) | Product scope and requirements |
+| Firmware | [Firmware](02-Firmware/Firmware) | Runtime, factory programming, activation and ownership lifecycle |
+| IoT Core | [AWS IoT Core](03-IoT-Core/IoT-Core) | Thing registry, Shadow and MQTT contracts |
+| Database | [Application Database](04-Database/Database) | Factory inventory, activation and ownership data |
+| Cloud | [Cloud](05-Cloud/Cloud) | AWS service boundaries and cloud workflows |
+| Mobile App | [Mobile App](06-Mobile-App/Mobile-App) | Onboarding and user-facing control |
+| Appendix | [Appendix](07-Appendix/Appendix) | Security constraints, decisions and references |
 
-## V1 Facts to Preserve
+## Hardware and Security Constraint
 
-- **Target hardware:** Sonoff RE5V1C.
-- **Firmware:** Factory firmware is to be replaced with custom-developed firmware.
-- **Core device functions:** Relay ON/OFF, scheduled operation and inching.
-- **Connectivity:** Cloud control plus local LAN control. LAN control must remain possible during an internet outage when the mobile device and module are on the same reachable local network.
-- **User identity:** Managed by Amazon Cognito. The application database is not a user-account or credential store.
-- **Application database:** Intended for device-related records. Device ownership may reference a Cognito subject identifier; do not create a separate local user identity store unless the design is explicitly changed.
-- **Future direction:** Additional input-capable hardware and sensor feedback may be considered later. Gate-position sensing is not part of V1.
+The RE5V1C/ESP8285 is a constrained pilot target, and its security limitations must be addressed before production approval. See [Security and Production Readiness](07-Appendix/Security-and-Production-Readiness) for the hardware risk assessment and release gates.
 
-## How to Use This Wiki for Development
+## Development Rules
 
-1. Read [Platform Requirements](Platform-Requirements) before proposing or implementing a feature.
-2. Read [Firmware Workflow Diagram](Firmware-Workflow-Diagram) and [Firmware Workflow](Firmware-Workflow) before changing device startup, connectivity or command handling.
-3. Treat items marked **TBD**, **Pending** or **Proposed** as unresolved. Do not silently turn them into implementation requirements.
-4. Keep the LAN command path distinct from the cloud command path. An internet outage must not disable LAN control when the local network remains available.
-5. Keep the relay's reported electrical state distinct from the physical state of the equipment it controls. V1 has no gate-position sensor feedback.
-6. Update the relevant source document when an architecture decision is confirmed; avoid copying the same detailed explanation into multiple overview pages.
-
-## Status Convention
-
-| Status | Meaning |
-|---|---|
-| Draft | Initial content exists and requires engineering review |
-| Pending | Work or a decision has not started / is awaiting confirmation |
-| Confirmed | Agreed project requirement or design decision |
-| TBD | Not yet decided; implementation must not assume a value |
-| Implemented | Delivered and verified in the implementation |
-
-## Navigation and Ordering
-
-`_Sidebar.md` defines the visible navigation order for this GitHub Wiki. The `.order` files are maintained as ordering manifests for portability and future tooling; GitHub Wiki does not natively use `.order` to order its page navigation.
+1. Read [Platform Requirements](01-Foundation/Platform-Requirements) before implementing features.
+2. Read [Factory Provisioning](02-Firmware/Factory-Provisioning) and [Device Activation and Claiming](02-Firmware/Device-Activation-and-Claiming) before changing device identity or onboarding.
+3. Use the IoT Core pages as the source of truth for Thing, Shadow and MQTT schemas.
+4. Use [Database Data Model](04-Database/Database-Data-Model) for application-side records.
+5. Do not store user passwords, AWS IAM credentials or device private keys in the application database.
+6. Do not treat relay output state as physical gate/equipment state.
+7. Use the [Architecture Decision Register](07-Appendix/Decision-Register) to distinguish baselines from validation gates.
+8. Update one authoritative page and link to it; avoid duplicating full schemas across sections.
