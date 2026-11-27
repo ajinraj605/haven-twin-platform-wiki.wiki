@@ -126,4 +126,4 @@ Application DB is the source of truth for schedules. Backend increments `schedul
 
 ## 8. Device Policy Scope
 
-Each device policy allows connect only with its Thing name as client ID and access only to that device's commands, events, status, configuration and Shadow resources. Do not grant fleet-wide wildcard permissions. See [Cloud Security and Authentication](../05-Cloud/Cloud-Security-and-Authentication).
+Each device policy allows connect only with its Thing name as client ID and access only to that device's commands, events, status, configuration and Shadow resources. Do not grant fleet-wide wildcard permissions. See [Cloud Security and Authentication](Cloud-Security-and-Authentication).

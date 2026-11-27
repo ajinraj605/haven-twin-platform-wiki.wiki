@@ -6,24 +6,24 @@ This register records the current platform baseline and the remaining hardware/i
 
 | ID | Decision | V1 baseline | Source |
 |---|---|---|---|
-| ADR-01 | Canonical product identity | Permanent factory serial number (`serialNumber`), unique across Haven Twin products | [Thing Registry](../03-IoT-Core/IoT-Thing-Registry-and-Identity) |
-| ADR-02 | Serial format | 16 uppercase Crockford Base32 characters, random 80-bit value, uniqueness enforced by manufacturing service | [Factory Provisioning](../02-Firmware/Factory-Provisioning) |
-| ADR-03 | MAC role | Wi-Fi station MAC stored as secondary `macAddress` attribute | [Database Data Model](../04-Database/Database-Data-Model) |
-| ADR-04 | SoftAP SSID | `HT_<MODEL>_<SERIAL>`; RE5V1C example is 26 ASCII bytes | [Factory Provisioning](../02-Firmware/Factory-Provisioning) |
-| ADR-05 | Label and onboarding | Serial printed for service traceability only; no manual entry, QR code or setup code | [App Onboarding Flow](../06-Mobile-App/App-Onboarding-Flow) |
-| ADR-06 | Thing name | `HT_<MODEL>_<SERIAL>`; immutable after creation | [Thing Registry](../03-IoT-Core/IoT-Thing-Registry-and-Identity) |
-| ADR-07 | Thing creation | First successful Fleet Provisioning `RegisterThing` during customer activation | [Device Activation](../02-Firmware/Device-Activation-and-Claiming) |
-| ADR-08 | Factory scope | Assign serial, read MAC, install local HTTPS and device-attestation identities, flash/test firmware and create inventory; no AWS Thing | [Factory Provisioning](../02-Firmware/Factory-Provisioning) |
-| ADR-09 | Onboarding transport | Physical-button-triggered Wi-Fi SoftAP; BLE future scope | [Platform Requirements](../01-Foundation/Platform-Requirements) |
-| ADR-10 | Local provisioning trust | Per-device local TLS identity, separate device-attestation key and backend-signed short-lived activation grant | [Cloud Security](../05-Cloud/Cloud-Security-and-Authentication) |
-| ADR-11 | AWS activation | Fleet Provisioning by trusted user through backend-controlled `CreateProvisioningClaim`, CSR and `RegisterThing` | [Cloud Device Provisioning](../05-Cloud/Cloud-Device-Provisioning) |
-| ADR-12 | Device certificates | Unique local TLS identity, separate device-attestation key and unique AWS operational X.509 certificate; distinct purposes | [Factory Provisioning](../02-Firmware/Factory-Provisioning) |
-| ADR-13 | User identity | Cognito `sub`; no application password table | [Cloud Security](../05-Cloud/Cloud-Security-and-Authentication) |
-| ADR-14 | Ownership | One active owner; authenticated release and recommissioning supported | [Device Ownership](../02-Firmware/Device-Ownership-and-Deprovisioning) |
-| ADR-15 | Commands vs Shadow | One-shot actions use MQTT commands; durable configuration and state use Shadow | [MQTT Contract](../03-IoT-Core/IoT-MQTT-Contract) |
-| ADR-16 | LAN control | Direct LAN API; independent of cloud connectivity | [Firmware Workflow](../02-Firmware/Firmware-Workflow) |
-| ADR-17 | SQS | Not required for synchronous V1 activation or relay command path | [Cloud](../05-Cloud/Cloud) |
-| ADR-18 | Normal ownership transfer | Retain AWS Thing and healthy AWS certificate; update application owner association | [Device Ownership](../02-Firmware/Device-Ownership-and-Deprovisioning) |
+| ADR-01 | Canonical product identity | Permanent factory serial number (`serialNumber`), unique across Haven Twin products | [Thing Registry](IoT-Thing-Registry-and-Identity) |
+| ADR-02 | Serial format | 16 uppercase Crockford Base32 characters, random 80-bit value, uniqueness enforced by manufacturing service | [Factory Provisioning](Factory-Provisioning) |
+| ADR-03 | MAC role | Wi-Fi station MAC stored as secondary `macAddress` attribute | [Database Data Model](Database-Data-Model) |
+| ADR-04 | SoftAP SSID | `HT_<MODEL>_<SERIAL>`; RE5V1C example is 26 ASCII bytes | [Factory Provisioning](Factory-Provisioning) |
+| ADR-05 | Label and onboarding | Serial printed for service traceability only; no manual entry, QR code or setup code | [App Onboarding Flow](App-Onboarding-Flow) |
+| ADR-06 | Thing name | `HT_<MODEL>_<SERIAL>`; immutable after creation | [Thing Registry](IoT-Thing-Registry-and-Identity) |
+| ADR-07 | Thing creation | First successful Fleet Provisioning `RegisterThing` during customer activation | [Device Activation](Device-Activation-and-Claiming) |
+| ADR-08 | Factory scope | Assign serial, read MAC, install local HTTPS and device-attestation identities, flash/test firmware and create inventory; no AWS Thing | [Factory Provisioning](Factory-Provisioning) |
+| ADR-09 | Onboarding transport | Physical-button-triggered Wi-Fi SoftAP; BLE future scope | [Platform Requirements](Platform-Requirements) |
+| ADR-10 | Local provisioning trust | Per-device local TLS identity, separate device-attestation key and backend-signed short-lived activation grant | [Cloud Security](Cloud-Security-and-Authentication) |
+| ADR-11 | AWS activation | Fleet Provisioning by trusted user through backend-controlled `CreateProvisioningClaim`, CSR and `RegisterThing` | [Cloud Device Provisioning](Cloud-Device-Provisioning) |
+| ADR-12 | Device certificates | Unique local TLS identity, separate device-attestation key and unique AWS operational X.509 certificate; distinct purposes | [Factory Provisioning](Factory-Provisioning) |
+| ADR-13 | User identity | Cognito `sub`; no application password table | [Cloud Security](Cloud-Security-and-Authentication) |
+| ADR-14 | Ownership | One active owner; authenticated release and recommissioning supported | [Device Ownership](Device-Ownership-and-Deprovisioning) |
+| ADR-15 | Commands vs Shadow | One-shot actions use MQTT commands; durable configuration and state use Shadow | [MQTT Contract](IoT-MQTT-Contract) |
+| ADR-16 | LAN control | Direct LAN API; independent of cloud connectivity | [Firmware Workflow](Firmware-Workflow) |
+| ADR-17 | SQS | Not required for synchronous V1 activation or relay command path | [Cloud](Cloud) |
+| ADR-18 | Normal ownership transfer | Retain AWS Thing and healthy AWS certificate; update application owner association | [Device Ownership](Device-Ownership-and-Deprovisioning) |
 
 ## Identity and Security Clarification
 

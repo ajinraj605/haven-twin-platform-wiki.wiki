@@ -26,4 +26,4 @@ This page is the firmware index for cloud interaction. The authoritative schemas
 - MQTT QoS 1 redelivery is handled with command IDs and deduplication.
 - Reported relay state is the electrical relay output, not physical equipment feedback.
 
-See [MQTT Topics and Payloads](../03-IoT-Core/IoT-MQTT-Contract), [Device Shadow](../03-IoT-Core/IoT-Device-Shadow), and [Thing Registry and Device Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity).
+See [MQTT Topics and Payloads](IoT-MQTT-Contract), [Device Shadow](IoT-Device-Shadow), and [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity).

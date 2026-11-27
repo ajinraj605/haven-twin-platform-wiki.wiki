@@ -88,5 +88,5 @@ Enforce one active owner and one active activation/recommission reservation per 
 
 - [Device Activation and Claiming](Device-Activation-and-Claiming)
 - [Factory Provisioning](Factory-Provisioning)
-- [Database Data Model](../04-Database/Database-Data-Model)
-- [Cloud Security and Authentication](../05-Cloud/Cloud-Security-and-Authentication)
+- [Database Data Model](Database-Data-Model)
+- [Cloud Security and Authentication](Cloud-Security-and-Authentication)

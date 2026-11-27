@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This page defines the AWS-side Fleet Provisioning resources used for first customer activation. See [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming) for the complete user/device sequence and [Cloud Security and Authentication](Cloud-Security-and-Authentication) for security controls.
+This page defines the AWS-side Fleet Provisioning resources used for first customer activation. See [Device Activation and Claiming](Device-Activation-and-Claiming) for the complete user/device sequence and [Cloud Security and Authentication](Cloud-Security-and-Authentication) for security controls.
 
 ## 2. Environment Resources
 

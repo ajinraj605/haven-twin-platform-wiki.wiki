@@ -24,21 +24,21 @@ V1 targets the **Sonoff RE5V1C (ESP8285)** with custom firmware replacing the st
 
 | Section | Start here | Purpose |
 |---|---|---|
-| Foundation | [Foundation](01-Foundation/Foundation) | Product scope and requirements |
-| Firmware | [Firmware](02-Firmware/Firmware) | Factory programming, activation, runtime and ownership |
-| IoT Core | [IoT Core](03-IoT-Core/IoT-Core) | Thing identity, Shadow and MQTT contracts |
-| Database | [Database](04-Database/Database) | Factory inventory, activation and ownership data |
-| Cloud | [Cloud](05-Cloud/Cloud) | Architecture, end-to-end service flow and security |
-| Mobile App | [Mobile App](06-Mobile-App/Mobile-App) | Onboarding and user-facing control |
-| Appendix | [Appendix](07-Appendix/Appendix) | Security constraints, decisions and references |
+| Foundation | [Foundation](Foundation) | Product scope and requirements |
+| Firmware | [Firmware](Firmware) | Factory programming, activation, runtime and ownership |
+| IoT Core | [IoT Core](IoT-Core) | Thing identity, Shadow and MQTT contracts |
+| Database | [Database](Database) | Factory inventory, activation and ownership data |
+| Cloud | [Cloud](Cloud) | Architecture, end-to-end service flow and security |
+| Mobile App | [Mobile App](Mobile-App) | Onboarding and user-facing control |
+| Appendix | [Appendix](Appendix) | Security constraints, decisions and references |
 
 ## Development Rules
 
-1. Use [Factory Provisioning](02-Firmware/Factory-Provisioning) as the authority for manufacturing data and device-resident material.
-2. Use [Device Activation and Claiming](02-Firmware/Device-Activation-and-Claiming) for the customer activation sequence.
-3. Use [Thing Registry and Device Identity](03-IoT-Core/IoT-Thing-Registry-and-Identity) for serial number, MAC address and AWS Thing naming.
-4. Use [Database Data Model](04-Database/Database-Data-Model) for application-side records.
-5. Use [Cloud End-to-End Flow](05-Cloud/Cloud-End-to-End-Flow) and [Cloud Security and Authentication](05-Cloud/Cloud-Security-and-Authentication) for backend and security behaviour.
+1. Use [Factory Provisioning](Factory-Provisioning) as the authority for manufacturing data and device-resident material.
+2. Use [Device Activation and Claiming](Device-Activation-and-Claiming) for the customer activation sequence.
+3. Use [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity) for serial number, MAC address and AWS Thing naming.
+4. Use [Database Data Model](Database-Data-Model) for application-side records.
+5. Use [Cloud End-to-End Flow](Cloud-End-to-End-Flow) and [Cloud Security and Authentication](Cloud-Security-and-Authentication) for backend and security behaviour.
 6. Do not store user passwords, AWS IAM credentials or device private keys in the application database.
 7. Do not treat the serial number, MAC address or SoftAP SSID as a secret or proof of ownership.
 8. Do not treat relay output state as physical gate/equipment state.
@@ -46,4 +46,4 @@ V1 targets the **Sonoff RE5V1C (ESP8285)** with custom firmware replacing the st
 
 ## Hardware Security Constraint
 
-The RE5V1C/ESP8285 is a constrained pilot target. It does not provide flash encryption, and software-held keys can be extracted from flash. Local TLS and device identity therefore require a hardware proof of concept and an explicit production risk decision. See [Security and Production Readiness](07-Appendix/Security-and-Production-Readiness).
+The RE5V1C/ESP8285 is a constrained pilot target. It does not provide flash encryption, and software-held keys can be extracted from flash. Local TLS and device identity therefore require a hardware proof of concept and an explicit production risk decision. See [Security and Production Readiness](Security-and-Production-Readiness).

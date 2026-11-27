@@ -9,7 +9,7 @@ AWS IoT Core provides the cloud device registry, per-device X.509 authentication
 | Permanent serial identity, MAC attribute, Thing naming and creation timing | [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity) |
 | Desired/reported device state | [Device Shadow](IoT-Device-Shadow) |
 | MQTT topics, payloads, QoS and policy scope | [MQTT Topics and Payloads](IoT-MQTT-Contract) |
-| Device activation and trusted-user provisioning | [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming) |
+| Device activation and trusted-user provisioning | [Device Activation and Claiming](Device-Activation-and-Claiming) |
 
 ## V1 Baseline
 

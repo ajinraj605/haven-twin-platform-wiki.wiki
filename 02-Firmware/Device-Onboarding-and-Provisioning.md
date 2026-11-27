@@ -39,4 +39,4 @@ The exact TLS memory profile and key protection must be proven on the ESP8285. D
 - [Factory Provisioning](Factory-Provisioning)
 - [Device Activation and Claiming](Device-Activation-and-Claiming)
 - [Device Ownership and Deprovisioning](Device-Ownership-and-Deprovisioning)
-- [App Onboarding Flow](../06-Mobile-App/App-Onboarding-Flow)
+- [App Onboarding Flow](App-Onboarding-Flow)

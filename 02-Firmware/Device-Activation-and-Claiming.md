@@ -136,7 +136,7 @@ AWS specifies that the temporary claim expires after five minutes. The device mu
 
 The device validates the signed grant, serial, model code, derived Thing name, challenge nonce and expiry, then accepts the Wi-Fi credentials and temporary claim. It joins the customer's Wi-Fi and connects to AWS IoT using the temporary claim. It generates a new operational private key on-device and creates a CSR. For the `CreateCertificateFromCsr` MQTT request, firmware first subscribes to the JSON `/accepted` and `/rejected` response topics, then publishes the CSR request. It stores the returned certificate and `certificateOwnershipToken` temporarily.
 
-For `RegisterThing`, firmware first subscribes to the provisioning template's JSON `/accepted` and `/rejected` response topics, then publishes the request. The request payload must include the `certificateOwnershipToken` and the exact `ThingName`, `serialNumber`, `macAddress`, `hardwareModel` and `activationId` template parameters defined in [Cloud Device Provisioning](../05-Cloud/Cloud-Device-Provisioning). The one-hour ownership token must still be valid when `RegisterThing` completes.
+For `RegisterThing`, firmware first subscribes to the provisioning template's JSON `/accepted` and `/rejected` response topics, then publishes the request. The request payload must include the `certificateOwnershipToken` and the exact `ThingName`, `serialNumber`, `macAddress`, `hardwareModel` and `activationId` template parameters defined in [Cloud Device Provisioning](Cloud-Device-Provisioning). The one-hour ownership token must still be valid when `RegisterThing` completes.
 
 The provisioning template creates the AWS IoT Thing, activates/associates the certificate and attaches the least-privilege device policy. After registration, firmware stores the operational certificate and device-generated private key, deletes temporary claim material and reconnects with the permanent identity.
 
@@ -167,4 +167,4 @@ The backend commits the Cognito `sub` to serial-number association only after it
 - Clear temporary claim and grant material after success, failure or expiry.
 - Device private keys must never be returned to the app or backend.
 
-See [Cloud Device Provisioning](../05-Cloud/Cloud-Device-Provisioning) for AWS resources and [Cloud Security and Authentication](../05-Cloud/Cloud-Security-and-Authentication) for trust boundaries.
+See [Cloud Device Provisioning](Cloud-Device-Provisioning) for AWS resources and [Cloud Security and Authentication](Cloud-Security-and-Authentication) for trust boundaries.

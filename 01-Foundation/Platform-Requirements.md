@@ -37,7 +37,7 @@ The Smart Device Management Platform is a general-purpose connected-device contr
 - The mobile app discovers the SoftAP by model prefix, connects with mobile OS approval, validates the device's local TLS identity and reads `serialNumber`, `macAddress`, model, hardware revision and firmware version from the device-information endpoint. V1 SoftAP is open and temporary; HTTPS certificate validation and backend challenge/grant authorization protect provisioning data.
 - Neither serial, MAC nor SSID is an authentication secret. During activation, local HTTPS is authenticated with a per-device server certificate and a separate device-attestation key proves possession through a backend challenge. After activation, the device authenticates to AWS IoT with its unique operational X.509 certificate.
 
-The serial format and SSID byte-length requirement are defined in [Factory Provisioning](../02-Firmware/Factory-Provisioning). AWS Thing naming is defined in [Thing Registry and Device Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity).
+The serial format and SSID byte-length requirement are defined in [Factory Provisioning](Factory-Provisioning). AWS Thing naming is defined in [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity).
 
 ## 5. Connectivity Behaviour
 

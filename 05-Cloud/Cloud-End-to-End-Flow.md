@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This page describes how manufacturing, user authentication, device activation, normal control, state synchronization and ownership transfer interact across the platform. The service topology is in [Cloud Architecture Diagram](Cloud-Architecture-Diagram). Detailed identity schemas remain in [Thing Registry](../03-IoT-Core/IoT-Thing-Registry-and-Identity) and [Database Data Model](../04-Database/Database-Data-Model).
+This page describes how manufacturing, user authentication, device activation, normal control, state synchronization and ownership transfer interact across the platform. The service topology is in [Cloud Architecture Diagram](Cloud-Architecture-Diagram). Detailed identity schemas remain in [Thing Registry](IoT-Thing-Registry-and-Identity) and [Database Data Model](Database-Data-Model).
 
 ## 2. Manufacturing and Registration
 
