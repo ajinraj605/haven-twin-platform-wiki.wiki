@@ -1,24 +1,26 @@
 # AWS IoT Core
 
-AWS IoT Core is the cloud device identity, MQTT messaging and Device Shadow service for the platform. Detailed contracts are split into focused pages.
+AWS IoT Core provides the cloud device registry, per-device X.509 authentication, MQTT message broker, Fleet Provisioning and Device Shadow.
 
-## Documents
+## Authoritative Documents
 
-| Document | Source of truth |
+| Topic | Document |
 |---|---|
-| [Thing Registry and Identity](IoT-Thing-Registry-and-Identity) | MAC-based identity, Thing attributes, certificate relationship and Thing creation timing |
-| [Device Shadow](IoT-Device-Shadow) | Desired/reported state and synchronization rules |
-| [MQTT Topics and Payloads](IoT-MQTT-Contract) | Topic names, QoS, command/event/status payloads and policy scope |
+| Permanent serial identity, MAC attribute, Thing naming and creation timing | [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity) |
+| Desired/reported device state | [Device Shadow](IoT-Device-Shadow) |
+| MQTT topics, payloads, QoS and policy scope | [MQTT Topics and Payloads](IoT-MQTT-Contract) |
+| Device activation and trusted-user provisioning | [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming) |
 
-## V1 Decisions
+## V1 Baseline
 
-- Canonical device identifier: Wi-Fi station MAC address (`macAddress`).
-- Thing name: `mac-` followed by the 12 lowercase hexadecimal MAC digits.
-- Thing creation: during first user activation when Fleet Provisioning `RegisterThing` succeeds, not during factory programming.
-- Authentication: unique per-device X.509 certificate and least-privilege IoT policy.
-- One-shot operations: MQTT commands. Durable configuration and reported state: Device Shadow.
-- Local LAN control does not depend on AWS IoT Core.
+- Canonical product identity: `serialNumber` assigned at factory.
+- Wi-Fi station MAC: `macAddress`, a secondary hardware attribute.
+- AWS Thing name and MQTT client ID: `HT_<MODEL>_<SERIAL>`.
+- One Thing and one operational X.509 certificate per physical device.
+- The Thing is created by the provisioning template when `RegisterThing` succeeds during first customer activation.
+- Device Shadow starts when the device first writes an accepted Shadow update.
+- Cognito user identity and customer ownership remain in the application database, not in the Thing registry.
 
 ## Responsibility Boundary
 
-AWS IoT Core does not own Cognito user accounts or application device ownership. The application database records the factory inventory and the Cognito `sub` association; AWS IoT Core represents the cloud-connected device identity and communication state.
+AWS IoT Core authenticates and authorizes device connections. The application backend owns customer accounts, factory inventory, activation reservations and serial-to-Cognito ownership. Serial and MAC are not authentication secrets.

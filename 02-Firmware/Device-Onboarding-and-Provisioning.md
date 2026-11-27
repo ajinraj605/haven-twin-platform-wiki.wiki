@@ -1,24 +1,42 @@
 # Device Onboarding and Provisioning
 
-This page is the index for two distinct lifecycle stages. Factory provisioning and customer activation are separate operations.
+## Purpose
 
-## Lifecycle at a Glance
+This page summarizes the customer-facing provisioning method. Detailed manufacturing steps are in [Factory Provisioning](Factory-Provisioning), and the authoritative activation sequence is in [Device Activation and Claiming](Device-Activation-and-Claiming).
 
-| Stage | Owner | Result |
-|---|---|---|
-| Factory provisioning | Manufacturer / production station | Custom firmware installed, station MAC recorded in factory inventory, tests passed and unit marked available |
-| Customer activation | Authenticated customer / mobile app / backend | App connects to SoftAP, reads MAC from device, Wi-Fi is configured, AWS certificate/Thing are created and the device is associated with the Cognito user |
+## V1 Provisioning Method
 
-## V1 Onboarding Method
+- Transport: physical-button-triggered Wi-Fi SoftAP.
+- SSID: `HT_<MODEL>_<SERIAL>`, for example `HT_RE5V1C_7K4M2Q8V9P3D6X1Z`.
+- The app discovers the SSID by model prefix, joins it with mobile OS approval and reads the identity from an authenticated HTTPS endpoint.
+- BLE is future scope for compatible future devices only.
 
-The current RE5V1C onboarding method is a temporary Wi-Fi SoftAP opened only after a physical-button long-press during normal runtime. The mobile app connects to that local network and obtains the Wi-Fi station MAC from the device-information endpoint. BLE may be considered as an alternative provisioning transport for future compatible hardware.
+## V1 SoftAP Network Security
 
-## Detailed Documents
+The V1 SoftAP is an open, temporary access point so the customer does not need a printed or manually entered network password. It is not a trusted channel by itself. The device exposes only the provisioning service during the button-initiated setup window, limits concurrent clients and rate-limits requests. All device-information and credential-transfer traffic uses HTTPS with per-device certificate validation. No Wi-Fi credentials or AWS claim material is sent before the app validates the device identity and the backend authorizes the activation.
 
-- [Factory Provisioning](Factory-Provisioning): programming method, data written to the device, factory inventory and acceptance tests.
-- [Device Activation and Claiming](Device-Activation-and-Claiming): app authentication, SoftAP discovery/connection, device identity retrieval, activation reservation, temporary AWS claim, permanent certificate issuance and Thing creation.
-- [Device Ownership and Deprovisioning](Device-Ownership-and-Deprovisioning): release by the current owner, recommissioning by a new owner and recovery of previously owned devices.
+## Information Discovered Automatically
 
-## Identity Rule
+| Field | Source |
+|---|---|
+| `serialNumber` | Verified local device-info endpoint; SSID is only a discovery hint |
+| `macAddress` | Wi-Fi station interface reported by firmware |
+| `hardwareModel` | Factory-programmed device configuration |
+| `hardwareRevision` | Factory-programmed device configuration |
+| `firmwareVersion` | Running firmware |
+| Local device certificate | TLS handshake; verified against manufacturer trust root |
 
-The canonical platform device key is the Wi-Fi station MAC address (`macAddress`). Firmware reports it locally after SoftAP connection; the app submits it to the backend. MAC is an identifier, not a secret or proof of ownership. A unique X.509 certificate authenticates the device to AWS IoT Core after activation.
+The enclosure serial is for service traceability. The customer is not required to enter it, scan a QR code or provide a setup code.
+
+## Provisioning Data Protection
+
+The temporary SoftAP is only a local transport. The device-information and credential-transfer endpoints use HTTPS with a device-specific local TLS certificate. A separate attestation key signs the backend challenge; the backend verifies it using the factory-stored public key. The app verifies the certificate identity before sending Wi-Fi credentials or temporary AWS claim material. The backend issues a short-lived signed activation grant bound to serial, activation ID and a one-time backend challenge nonce.
+
+The exact TLS memory profile and key protection must be proven on the ESP8285. Do not fall back to sending credentials over plain HTTP if TLS is not feasible; use a secure-capable hardware revision instead.
+
+## Related Pages
+
+- [Factory Provisioning](Factory-Provisioning)
+- [Device Activation and Claiming](Device-Activation-and-Claiming)
+- [Device Ownership and Deprovisioning](Device-Ownership-and-Deprovisioning)
+- [App Onboarding Flow](../06-Mobile-App/App-Onboarding-Flow)

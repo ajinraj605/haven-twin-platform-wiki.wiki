@@ -1,19 +1,29 @@
 # Firmware-to-Cloud Communication Contract
 
-The authoritative cloud device contract is now maintained under [AWS IoT Core](../03-IoT-Core/IoT-Core):
+This page is the firmware index for cloud interaction. The authoritative schemas are maintained in the IoT Core pages.
 
-- [MQTT Topics and Payloads](../03-IoT-Core/IoT-MQTT-Contract)
-- [Device Shadow](../03-IoT-Core/IoT-Device-Shadow)
-- [Thing Registry and Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity)
+## Device Identity
 
-Firmware implementation rules:
+- `serialNumber`: canonical product identity and source of AWS Thing name.
+- `macAddress`: Wi-Fi station interface attribute.
+- `thingName`: `HT_<MODEL>_<SERIAL>`; also the MQTT client ID.
+- Device authenticates to AWS IoT Core using its unique operational X.509 certificate after Fleet Provisioning.
 
-- Use MQTT over TLS with a unique device X.509 certificate.
-- Use the AWS IoT Thing name as the MQTT client ID.
-- Use non-retained MQTT commands with QoS 1 and unique `commandId` values; process duplicates idempotently.
-- Route LAN, MQTT and schedule operations through the same serialized command handler.
-- Publish actual relay output state after applying an operation.
-- Continue LAN control and local scheduling when cloud connectivity is unavailable.
-- Do not use a retained Shadow `desired.relayState` as a one-shot command queue.
+## Communication Paths
 
-See [Firmware Workflow](Firmware-Workflow) for runtime behaviour. This index intentionally avoids duplicating topic and JSON schemas.
+| Path | Use |
+|---|---|
+| LAN HTTP(S) API | Local commands and status when app and device share reachable LAN |
+| MQTT over TLS | Device-to-AWS communication, remote commands, events and status |
+| Device Shadow | Durable desired configuration and reported device state |
+| SoftAP HTTPS | Initial Wi-Fi configuration and activation material transfer |
+
+## V1 Rules
+
+- LAN control does not depend on AWS connectivity.
+- One-shot ON/OFF/inching commands use command topics, not retained Shadow desired state.
+- Durable settings and schedule versions use Device Shadow/configuration synchronization.
+- MQTT QoS 1 redelivery is handled with command IDs and deduplication.
+- Reported relay state is the electrical relay output, not physical equipment feedback.
+
+See [MQTT Topics and Payloads](../03-IoT-Core/IoT-MQTT-Contract), [Device Shadow](../03-IoT-Core/IoT-Device-Shadow), and [Thing Registry and Device Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity).

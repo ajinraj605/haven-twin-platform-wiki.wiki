@@ -1,67 +1,53 @@
 # Firmware Workflow Diagram
 
-## Purpose
-
-V1 runtime flow for the RE5V1C custom firmware. Factory preparation is documented separately in [Factory Provisioning](Factory-Provisioning); user activation is described in [Device Activation and Claiming](Device-Activation-and-Claiming).
-
-## Runtime Workflow
+The diagram shows the V1 runtime and provisioning paths. The button handler is armed after startup and initial button release. A new long-press event can enter SoftAP provisioning while the normal firmware remains responsive.
 
 ```mermaid
 flowchart TD
-    A([Power on or reset]) --> B[Initialize MCU GPIO relay driver and watchdog]
-    B --> C[Read station MAC and load persistent configuration]
-    C --> D[Apply validated relay-safe startup behaviour]
-    D --> E{Valid Wi-Fi configuration?}
-    E -- Yes --> F[Join configured Wi-Fi network]
-    E -- No --> G[Remain unprovisioned and await runtime setup event]
-    F --> H[Start LAN API and mDNS discovery]
-    H --> I[Start MQTT client independently]
-    I --> J{AWS IoT Core reachable?}
-    J -- Yes --> K[Connect using device X.509 certificate]
-    J -- No --> L[Retry cloud connection with backoff]
-    L --> J
-    K --> M[Publish actual state and synchronize Shadow]
-    H --> N[Receive local LAN command]
-    K --> O[Receive cloud MQTT command]
-    P[Local schedule trigger] --> Q[Common serialized command handler]
+    A([Power on or reset]) --> B[Initialize hardware and firmware]
+    B --> C[Load factory serial and saved network configuration]
+    C --> D[Initialize relay and common command handler]
+    D --> E[Arm runtime button event handler after release]
+    E --> F{Saved Wi-Fi configuration valid}
+    F -->|Yes| G[Connect to customer Wi-Fi]
+    F -->|No| H[Remain unprovisioned and wait]
+    G --> I[Start LAN control service]
+    I --> J[Start cloud MQTT client independently]
+    J --> K{AWS IoT connected}
+    K -->|Yes| L[Publish status and synchronize Shadow]
+    K -->|No| M[Retry cloud connection only]
+    M --> K
+    I --> N[Receive LAN command]
+    J --> O[Receive cloud command]
+    P[Local schedule trigger] --> Q[Common command handler]
     N --> Q
     O --> Q
     Q --> R{Operation}
-    R -- Set relay --> S[Apply ON or OFF]
-    R -- Inching --> T[Activate relay and start timer]
+    R -->|ON or OFF| S[Set relay output]
+    R -->|Inching| T[Activate relay and start timer]
     T --> U[Deactivate relay when timer expires]
-    S --> V[Read actual relay output state]
+    S --> V[Update reported relay state]
     U --> V
-    V --> W[Update local reported state and revision]
-    W --> X[Notify LAN clients]
-    W --> Y{Cloud connected?}
-    Y -- Yes --> Z[Publish status and update reported Shadow]
-    Y -- No --> AA[Persist latest state for later report]
-    AA --> AB[Report current state after reconnect]
-    AB --> Z
-
-    B --> BTN[Enable button event handling after runtime initialization]
-    BTN --> ARM[Wait for button release before arming]
-    ARM --> EDGE[Wait for a new press edge]
-    EDGE --> AC[Debounce and measure long-press in task context]
-    AC --> AD[Open temporary Wi-Fi SoftAP]
-    AD --> AE[Wait for local app provisioning session]
-    AE --> AF[Receive provisioning package; production channel security is a release gate]
-    AF --> AG[Save settings and join customer Wi-Fi]
-    AG --> H
+    V --> W[Make latest state available to LAN]
+    V --> X{Cloud available}
+    X -->|Yes| Y[Publish status and reported Shadow]
+    X -->|No| Z[Retain latest state for cloud reconnect]
+    Z --> M
+    Y --> I
+    E -->|New physical long-press event| AA[Start serial-derived SoftAP]
+    AA --> AB[Serve authenticated device information over local HTTPS]
+    AB --> AC[Complete one-time backend challenge response]
+    AC --> AD[Verify signed activation or recommission grant]
+    AD --> AE[Receive Wi-Fi and activation package]
+    AE --> AF[Close SoftAP and join customer Wi-Fi]
+    AF --> I
 ```
 
-## Provisioning Trigger Rule
+## Runtime Notes
 
-- The boot sequence does not inspect button state to decide whether to provision.
-- Button-event handling is armed only after runtime initialization and after the button has been released. A new press edge must occur before long-press timing begins. A button held during boot cannot trigger provisioning; the user must release it and press again.
-- A debounced long-press event requests SoftAP mode.
-- The GPIO interrupt handler must only signal a task/event. It must not start Wi-Fi, allocate large buffers or perform provisioning work inside the interrupt service routine.
-- Missing credentials, Wi-Fi loss or cloud loss must not automatically open setup mode.
-- The app discovers the active setup network, connects through the OS Wi-Fi connection flow and reads `macAddress` from the local device-information endpoint.
-
-## Control and Synchronization
-
-LAN commands, MQTT commands and schedule triggers enter the same serialized command handler. The relay state reported by firmware is the electrical output state, not confirmation of the physical state of connected equipment.
-
-One-shot relay actions use MQTT command messages. Durable configuration uses Device Shadow. This separation prevents an old desired relay command from being replayed as stale state after an offline LAN operation.
+- `serialNumber` is factory-programmed and permanent. `macAddress` is the station interface attribute.
+- The SoftAP SSID is `HT_<MODEL>_<SERIAL>` and is not an authentication credential.
+- The local HTTPS certificate authenticates the device to the app. A backend-issued one-time challenge and signed grant authorize provisioning.
+- SoftAP can be started only by a new physical-button long-press after normal startup. Do not inspect the button state at boot to enter provisioning mode.
+- If no valid Wi-Fi credentials exist, the device remains unprovisioned but keeps the runtime button handler active.
+- BLE is future scope for compatible hardware; it is not the V1 transport.

@@ -12,77 +12,68 @@ The Smart Device Management Platform is a general-purpose connected-device contr
 | Wi-Fi SoC | ESP8285 |
 | Firmware | Replace stock firmware with platform firmware |
 | Output | Single relay / dry-contact output |
-| Wi-Fi onboarding | Physical-button-triggered Wi-Fi SoftAP |
-
-The current device uses a temporary SoftAP opened after a physical-button long-press during normal runtime. The mobile app connects to the device and reads its identity from a local device-information endpoint.
+| Onboarding | Physical-button-triggered Wi-Fi SoftAP |
+| Permanent product identifier | Factory-assigned serial number |
 
 ## 3. V1 Functional Requirements
 
 | ID | Requirement | Description |
 |---|---|---|
 | FR-01 | Relay ON/OFF | Request relay ON or OFF and read the device-reported electrical relay state. |
-| FR-02 | Inching | Activate the relay for a requested duration, then deactivate it automatically. Runtime limits must be validated on hardware. |
-| FR-03 | Scheduling | Create and manage schedules. V1 schedule evaluation is performed locally by the device using synchronized schedule configuration. |
-| FR-04 | Cloud control | Accept remote commands through AWS IoT Core when the device has internet connectivity. |
+| FR-02 | Inching | Activate the relay for a validated duration, then deactivate it automatically. |
+| FR-03 | Scheduling | App stores schedule definitions; device executes the latest synchronized schedule locally. |
+| FR-04 | Cloud control | Accept remote commands through AWS IoT Core when internet connectivity is available. |
 | FR-05 | LAN control | Control the device directly over the local network without internet access. |
-| FR-06 | Provisioning and claiming | Discover the device over SoftAP, configure Wi-Fi, register its cloud identity and associate it with an authenticated user. |
-| FR-07 | State reporting | Report the actual relay output state locally and to AWS IoT Core when cloud connectivity is available. |
-| FR-08 | Ownership release | Allow the current owner to release a device through an authenticated backend workflow so it can be recommissioned by another owner. |
+| FR-06 | Provisioning and claiming | Discover the unit over SoftAP, configure Wi-Fi, register its cloud identity and associate it with an authenticated user. |
+| FR-07 | State reporting | Report actual relay output state locally and to AWS IoT Core when cloud connectivity is available. |
+| FR-08 | Ownership release | Allow the current owner to release a device through an authenticated backend workflow. |
 
-## 4. Connectivity Behaviour
+## 4. Product Identity and Discovery
+
+- `serialNumber` is the canonical product identifier. It is assigned once during manufacturing, is unique within the Haven Twin product registry and remains with the physical product for its lifetime.
+- The serial is printed on the enclosure for asset/service traceability and is embedded in the SoftAP SSID. The customer is not asked to type it or scan a label during onboarding. The serial is a stable product identifier, not proof of authenticity.
+- The Wi-Fi station MAC is recorded as `macAddress`. It identifies the radio interface and is a secondary hardware attribute, not the product serial.
+- V1 SoftAP SSID format is `HT_<MODEL>_<SERIAL>`. The current RE5V1C example is `HT_RE5V1C_7K4M2Q8V9P3D6X1Z`.
+- The mobile app discovers the SoftAP by model prefix, connects with mobile OS approval, validates the device's local TLS identity and reads `serialNumber`, `macAddress`, model, hardware revision and firmware version from the device-information endpoint. V1 SoftAP is open and temporary; HTTPS certificate validation and backend challenge/grant authorization protect provisioning data.
+- Neither serial, MAC nor SSID is an authentication secret. During activation, local HTTPS is authenticated with a per-device server certificate and a separate device-attestation key proves possession through a backend challenge. After activation, the device authenticates to AWS IoT with its unique operational X.509 certificate.
+
+The serial format and SSID byte-length requirement are defined in [Factory Provisioning](../02-Firmware/Factory-Provisioning). AWS Thing naming is defined in [Thing Registry and Device Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity).
+
+## 5. Connectivity Behaviour
 
 | Situation | Expected behaviour |
 |---|---|
-| LAN and internet available | Prefer direct LAN control when the phone can reach the device; cloud remains available for remote use and synchronization. |
+| LAN and internet available | Prefer direct LAN control when the phone can reach the device; cloud remains available for remote access and synchronization. |
 | LAN available, internet unavailable | LAN control continues. Cloud MQTT reconnects independently. |
-| LAN unavailable, internet available | Local control is unavailable; cloud control can operate if the device and backend remain connected. |
-| Both unavailable | App control is unavailable. Device-local behaviour and relay safety rules still apply. |
-
-A local-network outage is different from an internet outage. LAN operation is possible only while the phone and device remain on the same reachable network.
-
-## 5. Identity and Trust
-
-- The device's Wi-Fi **station MAC address** is the canonical hardware identifier stored as `macAddress`.
-- The app obtains this value from the device after joining its SoftAP and calling the local device-information endpoint. No printed identifier, QR code or customer-entered identifier is part of onboarding.
-- MAC address is an identifier, not an authentication secret. AWS IoT authentication uses a unique per-device X.509 certificate after activation.
-- The AWS IoT Thing name is derived from the MAC address and is created during first successful cloud activation, not at the factory.
-- Amazon Cognito owns user identity. The application database stores Cognito `sub` as the user reference for device ownership.
-- Initial claiming requires an authenticated app session, a matching available factory-inventory record and a user-initiated physical setup action. A MAC match alone is not proof of hardware authenticity.
-
-See [Thing Registry and Identity](../03-IoT-Core/IoT-Thing-Registry-and-Identity), [Database Data Model](../04-Database/Database-Data-Model), [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming) and [Device Ownership and Deprovisioning](../02-Firmware/Device-Ownership-and-Deprovisioning).
+| LAN unavailable, internet available | Local control is unavailable; cloud control can operate if the device and backend are connected. |
+| Both unavailable | App control is unavailable. Device-local safety behaviour remains active. |
 
 ## 6. Platform Responsibility Boundaries
 
 | Component | Responsibility |
 |---|---|
-| Device firmware | Relay control, inching, local API, local schedules, Wi-Fi, SoftAP provisioning and AWS IoT MQTT client |
-| Mobile application | Cognito sign-in, SoftAP connection, device identity discovery, Wi-Fi onboarding, LAN/cloud control and device presentation |
+| Device firmware | Relay control, inching, SoftAP, local TLS provisioning endpoint, LAN API, local schedules and AWS IoT MQTT client |
+| Mobile application | Cognito sign-in, SoftAP connection, automatic identity discovery, Wi-Fi onboarding, LAN/cloud control |
 | Amazon Cognito | User registration, authentication and token issuance |
-| Backend APIs | Cognito JWT validation, user/device authorization, factory-inventory checks, activation reservation, provisioning-claim issuance and application operations |
-| Application database | Factory inventory, activation sessions, device metadata, user-device association and application configuration |
-| AWS IoT Core | Device certificates, Thing registry, MQTT messaging, Fleet Provisioning and Device Shadow |
+| Backend APIs | Token validation, authorization, factory-inventory checks, activation reservation, claim issuance and application operations |
+| Application database | Factory inventory, serial-to-MAC mapping, activation sessions, user-device association and customer configuration |
+| AWS IoT Core | Thing registry, device certificates, MQTT, Fleet Provisioning and Device Shadow |
+| AWS KMS | Protect backend activation-grant signing key |
 
-## 7. V1 Scope and Future Scope
+## 7. V1 Scope
 
-**V1 included:** RE5V1C custom firmware, relay ON/OFF, inching, local schedules, SoftAP Wi-Fi provisioning, one active owner per device with authenticated release/recommissioning, AWS IoT Core communication, remote control and LAN control.
+**Included:** RE5V1C custom firmware, relay ON/OFF, inching, local schedules, SoftAP Wi-Fi provisioning, one active owner per device, authenticated release/recommissioning, AWS IoT Core, remote control and LAN control.
 
-**Future scope:** BLE as an optional provisioning transport for future compatible hardware; sensor inputs and gate-position feedback; multi-user sharing; support for additional qualified hardware models; advanced automation.
+**Not included:** gate-position/sensor feedback, voice assistant integrations, analytics, arbitrary third-party devices, BLE provisioning on the RE5V1C, multiple-owner sharing and SQS in the synchronous command path.
 
-## 8. V1 Decisions
+## 8. Acceptance and Validation
 
-| ID | Decision | V1 position |
+| ID | Requirement | Acceptance evidence |
 |---|---|---|
-| PL-01 | Device identifier | Wi-Fi station MAC address, normalized uppercase colon-separated in application data |
-| PL-02 | Identity discovery | Read `macAddress` from the device-information endpoint after SoftAP connection |
-| PL-03 | Provisioning transport | Wi-Fi SoftAP, opened only by a user long-press after normal startup |
-| PL-04 | AWS Thing creation | First successful AWS Fleet Provisioning `RegisterThing` during user activation |
-| PL-05 | Device cloud identity | Unique X.509 client certificate per device; no shared permanent fleet certificate |
-| PL-06 | Claiming model | One active Cognito owner per device; authenticated release and recommissioning are supported; simultaneous sharing is out of scope |
-| PL-07 | Local control | HTTP API over LAN with mDNS discovery; authenticated local session required |
-| PL-08 | Command conflict | Firmware serializes commands; last successfully applied command determines actual relay state |
-| PL-09 | Cloud state | Device Shadow reports actual state and holds durable configuration; one-shot actions use MQTT commands |
-| PL-10 | Schedules | Schedule definitions are application-managed and synchronized to the device for local execution |
-
-## 9. Known Hardware Limitations
-
-The selected RE5V1C/ESP8285 carries material credential-protection and product-lifecycle limitations. Treat production suitability as an explicit release gate; see [Security and Production Readiness](../07-Appendix/Security-and-Production-Readiness) for the evidence and required controls.
+| PL-01 | Serial allocation | Manufacturing service creates a unique 16-character serial and rejects collisions. |
+| PL-02 | SoftAP identity | SSID exactly follows `HT_<MODEL>_<SERIAL>` and stays within 32 ASCII bytes. |
+| PL-03 | Automatic discovery | App obtains serial without customer entry and verifies it against the device endpoint and local certificate. |
+| PL-04 | Secure provisioning | Wi-Fi credentials and temporary AWS claim material are sent only over authenticated TLS. |
+| PL-05 | Cloud identity | Thing name is derived from model and serial and is stable across ownership transfer. |
+| PL-06 | Device authorization | Each activated device has an individual AWS IoT certificate and least-privilege policy. |
+| PL-07 | Future transport | BLE may be added for compatible future hardware without changing the canonical serial identity. |

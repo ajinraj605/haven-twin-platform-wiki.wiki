@@ -1,18 +1,11 @@
 # Appendix
 
-## Overview
+Shared references and security notes are maintained in the supporting pages below.
 
-This section contains shared reference material used by the technical documentation.
-
-## Topics
-
-| Topic | Description | Status |
-|---|---|---|
-| Glossary | Definitions of technical terms and abbreviations | Pending |
-| References | Official service documentation, hardware datasheets and protocol references | Pending |
-| Supporting Materials | Supporting diagrams and technical notes | Pending |
-| Change Log | Record of significant documentation decisions and changes | Pending |
+- [Security and Production Readiness](Security-and-Production-Readiness)
+- [Architecture Decision Register](Decision-Register)
+- [Glossary and References](Glossary-and-References)
 
 ## Documentation Rule
 
-Prefer linking to the authoritative document rather than duplicating technical definitions or requirements in multiple sections.
+Keep one authoritative location for each detailed contract. Link to it from overview pages rather than copying its tables or workflow.

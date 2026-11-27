@@ -1,48 +1,24 @@
 # Mobile App
 
-## Overview
+## Responsibilities
 
-This section documents the mobile application used to authenticate users, onboard devices and operate the devices associated with an account.
+- Authenticate users through Amazon Cognito.
+- Discover devices automatically using SoftAP SSID prefix `HT_<MODEL>_`.
+- Validate the per-device local TLS identity and read the serial and hardware information from the device.
+- Submit activation requests to the backend using the Cognito access token.
+- Transfer Wi-Fi credentials and temporary AWS provisioning material only over verified local TLS.
+- Provide direct LAN control where possible and backend-mediated cloud control for remote access.
+- On the home LAN, resolve `ht-<serial-lowercase>.local` through mDNS and use HTTPS with the matching device-certificate DNS SAN. Validate local-network permission and mDNS support on each supported Android/iOS version.
+- Display device name, location, connectivity, firmware version and relay-reported state.
 
-## Main Modules
+## Device Identity
 
-- Registration, login and password reset through Amazon Cognito.
-- Device onboarding and device-list management.
-- Relay ON/OFF operation.
-- Inching operation and its user-configurable settings, once finalized.
-- Schedule creation and management.
-- Device settings and reported-state display.
+The serial number is the permanent manufacturer-issued product identity. It is printed on the enclosure for service traceability, but the customer does not type or scan it. The app discovers the SoftAP by model prefix and reads the authoritative serial from the authenticated device-information endpoint. MAC address is a secondary hardware attribute. Serial, MAC and SSID are not authentication secrets.
 
-## Device Control Paths
+## Authorization
 
-| Path | Use |
-|---|---|
-| Local LAN | Control the module without internet when the mobile device and module are on the same reachable local network. |
-| Cloud | Remote control through backend/cloud services when internet and cloud connectivity are available. |
+The backend decides whether the authenticated Cognito `sub` can view/control a requested serial. A visible SSID, serial number, MAC address or Thing name is never sufficient authorization.
 
-The local LAN path and cloud path are separate. The local transport, discovery mechanism, authorization and app path-selection behaviour are TBD. The application must not require an internet connection merely to use the LAN control path.
+The serial-derived mDNS hostname is a proposed V1 LAN-discovery contract and must pass interoperability testing on the production ESP8285 firmware and supported phones before release.
 
-## Identity and Data
-
-- User registration and authentication are managed by Amazon Cognito.
-- The application database stores device-related records, not user credentials or a duplicate user-account store.
-- Device ownership mapping uses the agreed Cognito identity reference defined by the database design.
-
-## Topics
-
-| Topic | Description | Status |
-|---|---|---|
-| Application Screens | Page inventory and page responsibilities | Pending |
-| UI Mockups | Sample screen layouts | Pending |
-| Application Workflow | Navigation, onboarding and device-control flows | Pending |
-| Cloud API Integration | List of mobile-to-cloud APIs | Pending |
-| API Documentation | Request, response and error contracts | Pending |
-| Scheduling | Schedule and automation user flows | Pending |
-| LAN Control UX | Local discovery, connection status and local command flow | TBD |
-
-## Related Sections
-
-- [Foundation](Foundation)
-- [Firmware](Firmware)
-- [Database](Database)
-- [Cloud](Cloud)
+See [App Onboarding Flow](App-Onboarding-Flow), [Cloud Security and Authentication](../05-Cloud/Cloud-Security-and-Authentication) and [Device Activation and Claiming](../02-Firmware/Device-Activation-and-Claiming).

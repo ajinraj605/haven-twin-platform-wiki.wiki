@@ -2,73 +2,56 @@
 
 ## 1. Startup
 
-1. Initialize MCU peripherals, GPIO, watchdog and relay-control logic.
-2. Read the device's Wi-Fi station MAC address and normalize it for application use.
-3. Load saved Wi-Fi credentials, device configuration and the permanent AWS IoT certificate/key if activation has completed.
-4. Apply relay startup behaviour validated by the electrical/hardware test plan.
-5. If valid Wi-Fi credentials exist, connect to the configured network. If not, remain unprovisioned; do not automatically start setup mode.
+1. Initialize hardware, relay output to its safe state and core firmware services.
+2. Load factory identity: `serialNumber`, model/revision, local HTTPS server certificate and separate device-attestation key.
+3. Load saved customer Wi-Fi settings and operational AWS certificate if present.
+4. If credentials are valid, attempt Wi-Fi connection. If not, remain unprovisioned and wait for a user-initiated setup action. Do not automatically open SoftAP during boot or because cloud/internet is unavailable.
+5. Arm the setup-button event handler only after normal startup and after the button has been observed released.
 
-## 2. Runtime Services
+## 2. Provisioning Mode
 
-| Service | Behaviour |
+- A new physical-button long-press during normal runtime opens a bounded SoftAP window.
+- SSID format is `HT_<MODEL>_<SERIAL>`.
+- SoftAP provides a local HTTPS device-information and provisioning service.
+- Device information includes serial, station MAC, hardware model/revision, firmware version and the device-attestation public-key fingerprint. Local TLS authenticates the HTTPS endpoint; backend challenge-response verifies the separate factory-installed device-attestation key.
+- The app validates the local device TLS certificate. Wi-Fi credentials and temporary AWS provisioning material are accepted only with a valid backend-signed grant bound to the device serial and one-time challenge nonce.
+- When provisioning succeeds or times out, stop SoftAP and return to normal runtime.
+- On the home LAN, advertise `ht-<serial-lowercase>.local` through mDNS and serve the local HTTPS API using the matching DNS SAN in the device certificate. mDNS advertisement, name collision handling, router behaviour and Android/iOS local-network permission behaviour are release-validation items.
+
+## 3. Runtime Services
+
+| Service | Responsibility |
 |---|---|
-| Relay controller | Executes validated relay operations |
-| Local API | HTTP API reachable on the local network |
-| Local discovery | mDNS service advertisement for normal LAN app discovery |
-| Schedule engine | Executes the latest synchronized schedule configuration locally |
-| AWS IoT client | MQTT over TLS with the device-specific X.509 certificate; reconnects independently |
-| Setup mode | Temporary Wi-Fi SoftAP opened only after the physical-button long-press event |
-| State reporter | Reports actual relay output and firmware metadata |
+| Relay controller | ON/OFF, inching timer and safe output state |
+| LAN API | Local authenticated control and status |
+| Wi-Fi manager | Customer network connection and recovery |
+| Cloud MQTT client | AWS IoT mutual-TLS connection and reconnect |
+| Shadow manager | Desired/reported durable configuration and status |
+| Scheduler | Execute last valid synchronized schedule snapshot locally |
+| Button manager | Runtime event-driven SoftAP activation and reset/release action |
 
-LAN services must not wait for AWS IoT Core. Cloud reconnection must not block or reset local relay operation.
+LAN service must not wait for cloud connection. Cloud MQTT retries independently. The app resolves the device's serial-derived mDNS name and validates the HTTPS DNS SAN before using the LAN API; serial and MAC are never authorization credentials.
 
-## 3. Command Execution
+## 4. Command Processing
 
-Sources are local LAN, cloud MQTT and local schedule triggers. All use one serialized command queue/handler to avoid concurrent relay writes.
+LAN, cloud and schedule triggers use one serialized command handler. Validate command type, source authorization, command ID, duration bounds and current device state. Apply relay operation once, update reported state and acknowledge the result. A relay output state is not proof of the connected equipment's physical state.
 
-- `relay.set`: apply the requested ON/OFF state.
-- `relay.inch`: activate the relay for the supplied duration, then deactivate it.
-- Each remote command includes a unique `commandId`; the device must handle QoS 1 redelivery idempotently.
-- A command acknowledgement reports accepted/completed/failed and resulting relay state.
-- The latest operation successfully applied by the command handler determines the physical relay output. Firmware increments a local state revision after each actual change.
+## 5. Connectivity and State Synchronization
 
-## 4. Local LAN Behaviour
+- Local LAN commands work when phone and device can reach each other, even if internet/AWS is unavailable.
+- Cloud commands work when device and AWS IoT Core are connected.
+- On cloud reconnect, authenticate with the permanent device certificate, publish current status and reconcile Shadow using versions/revisions.
+- A stale cloud `desired` state must not override a newer local operation without an explicit conflict-resolution rule.
+- Schedule definitions are stored in the application database and synchronized as versioned configuration. The device executes the latest successfully applied revision locally.
 
-V1 local control uses HTTP endpoints on the device, discovered through mDNS. The planned local-control design establishes a per-device key during activation. The app stores its copy in iOS Keychain/Android Keystore; the device stores its copy. Do not treat this key exchange as secure until the device-authenticated provisioning channel is implemented and reviewed. Local API requests use an HMAC challenge/nonce scheme. Possession of the MAC address alone does not authorize control.
+## 6. Ownership Release / Reset
 
-The exact endpoint paths and API schema belong in the implementation interface specification. LAN commands must work with no internet access when the phone and module can reach one another on the same LAN.
+A release request must be authorized by the current owner. Firmware acknowledges the backend-created release session before clearing customer Wi-Fi and customer configuration. Factory identity (`serialNumber`, local HTTPS identity and device-attestation identity) is retained. MAC mapping changes only through audited hardware-service replacement. A normal ownership transfer reuses the existing AWS Thing and operational certificate unless they are revoked or compromised.
 
-## 5. Cloud Behaviour
+## 7. Related Pages
 
-The device connects to the AWS IoT data endpoint using mutual TLS and its unique certificate. The MQTT client runs independently from the local API. If cloud connection is unavailable, the device continues LAN and schedule operation, stores its latest state locally and reports it after reconnection.
-
-See [IoT MQTT Contract](../03-IoT-Core/IoT-MQTT-Contract) and [Device Shadow](../03-IoT-Core/IoT-Device-Shadow) for the canonical protocol and state schema.
-
-## 6. Scheduling and Time
-
-Schedule definitions are stored by the application and synchronized to the device. The device executes the latest successfully received schedule locally, so schedules can continue during an internet outage while the device remains powered and its system clock remains valid.
-
-The device synchronizes time using an approved network time source while connected. If the device restarts during an extended internet outage and has no battery-backed RTC, schedule execution must remain suspended until time validity is re-established. This limitation must be tested on the selected board.
-
-## 7. User-Initiated Wi-Fi Setup
-
-1. The user signs in, opens **Add Device** and initiates a pending activation session in the app.
-2. Firmware enables button-event handling only after normal runtime initialization. It waits for the button to be released, then requires a new press edge before long-press timing begins. A button held during boot cannot trigger setup; the user must release it and press again after startup.
-3. The user long-presses the physical button. Firmware handles the debounced event in task context and opens a temporary SoftAP for a bounded setup window.
-4. The app connects to the SoftAP and requests device information from the local endpoint. Firmware returns the Wi-Fi station MAC, model, firmware version and a fresh session nonce.
-5. The app submits the discovered MAC to the backend. Backend validates Cognito authentication and performs a read-only factory-eligibility lookup. On production hardware, the device completes its internal bootstrap-credential proof. The MAC-only RE5V1C pilot proceeds only under an explicitly approved risk policy.
-6. Backend atomically reserves the MAC only after the applicable production-authentication or pilot-risk gate passes. It then issues a short-lived activation authorization and temporary AWS Fleet Provisioning claim. The app transfers the Wi-Fi credentials and AWS claim through the local provisioning session; production use requires device-authenticated channel protection.
-7. Device validates the activation authorization and package, stores the Wi-Fi configuration, joins the customer network and completes AWS Fleet Provisioning. The package must use an authenticated encrypted channel before production release; the exact implementation remains a release gate.
-8. Device stops setup mode and reconnects using its permanent AWS certificate.
-
-The phone must maintain an internet path for backend authorization while it is connected to the local-only SoftAP. Use cellular or a safe pause/resume path when the mobile OS does not keep internet routing available. Android and iOS connection UX differs; see [App Onboarding Flow](../06-Mobile-App/App-Onboarding-Flow).
-
-The exact SoftAP session cryptography and ESP8285 memory/performance feasibility are production validation gates. Do not send Wi-Fi credentials or temporary AWS claim private keys over unauthenticated plain HTTP. A boot-time button check, automatic setup on missing credentials, or setup on cloud loss is prohibited.
-
-## 8. Error and Recovery Rules
-
-- Invalid Wi-Fi credentials leave the device unconnected; they do not silently enable setup mode.
-- Cloud connection failure does not interrupt LAN or relay operation.
-- Duplicate MQTT commands must not cause repeated physical effects.
-- A power interruption during inching must follow the hardware-validated relay safety behaviour; a timer must not be assumed to resume after reboot.
-- On reconnect, publish current actual state before accepting stale retained state. Commands are not retained; durable settings are reconciled through Shadow/config versioning.
+- [Workflow Diagram](Firmware-Workflow-Diagram)
+- [Factory Provisioning](Factory-Provisioning)
+- [Device Activation and Claiming](Device-Activation-and-Claiming)
+- [Device Ownership and Deprovisioning](Device-Ownership-and-Deprovisioning)
+- [Firmware Cloud Communication Contract](Firmware-Cloud-Communication-Contract)

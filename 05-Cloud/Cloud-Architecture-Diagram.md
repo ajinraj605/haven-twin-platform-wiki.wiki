@@ -1,101 +1,115 @@
 # Cloud Architecture Diagram
 
-## Purpose
-
-This diagram shows the proposed high-level cloud architecture for the Smart Device Management Platform. It represents component responsibilities and known communication paths, not a finalized AWS deployment or API design.
-
-## Architecture
+## 1. Service Architecture
 
 ```mermaid
 flowchart TB
-    subgraph Client[Client Layer]
-        APP[Mobile Application]
+    subgraph Factory[Manufacturing]
+        ST[Factory programming and test station]
+        MFG[Manufacturing service API]
+        CA[Manufacturing certificate authority]
+        ST --> MFG
+        MFG --> CA
     end
 
-    subgraph Identity[Identity Layer]
-        COG[Amazon Cognito\nUser registration, authentication\nand token issuance]
+    subgraph Client[Customer environment]
+        APP[Mobile application]
+        COG[Amazon Cognito]
+        DEV[RE5V1C firmware]
+        LAN[Home router and local network]
+        APP --> COG
+        APP <-->|Local HTTPS via SoftAP IP or serial mDNS hostname| DEV
+        DEV <-->|Wi-Fi| LAN
     end
 
-    subgraph Cloud[Cloud Application Layer]
-        API[Backend APIs\nToken validation, authorization\nand application operations]
-        DB[(Application Database\nDevice records and\nuser-device associations)]
-        LAMBDA[AWS Lambda\nPlanned processing\nresponsibilities TBD]
-        SQS[Amazon SQS\nPlanned messaging / queueing\nworkflow TBD]
+    subgraph Backend[Cloud application backend]
+        GW[API Gateway and JWT authorizer]
+        API[Backend Lambda services]
+        DB[(Application database including factory inventory)]
+        KMS[AWS KMS grant-signing key]
+        GW --> API
+        API <--> DB
+        API --> KMS
     end
 
-    subgraph IoT[AWS IoT Layer]
-        IOT[AWS IoT Core\nMQTT device connectivity]
-        SHADOW[Device Shadow\nDesired and reported state]
+    subgraph IoT[AWS IoT Core]
+        CLAIM[CreateProvisioningClaim API]
+        BROKER[MQTT data endpoint]
+        TEMPLATE[Fleet Provisioning template]
+        HOOK[Pre-provisioning Lambda hook]
+        THING[Thing registry and certificates]
+        SHADOW[Device Shadow]
+        RULE[AWS IoT Rules]
+        BROKER -->|Provisioning MQTT request| TEMPLATE
+        TEMPLATE --> HOOK
+        TEMPLATE --> THING
+        BROKER <--> SHADOW
+        BROKER --> RULE
     end
 
-    DEVICE[Wi-Fi Device\nCustom Firmware]
-
-    APP -->|Sign-in / authentication| COG
-    COG -->|Tokens| APP
-    APP -->|Authenticated cloud requests| API
-    API -->|Validate token / user access| COG
-    API <--> |Read and update application records| DB
-    API <--> |Cloud device operations / state access| IOT
-    DEVICE <-->|MQTT messages| IOT
-    IOT <--> SHADOW
-
-    APP -.->|Direct local LAN control; bypasses cloud| DEVICE
+    MFG -->|Serial, MAC, model, TLS fingerprint, attestation public key and test result| DB
+    CA -->|Per-device local HTTPS server certificate| ST
+    ST -->|Flash firmware, serial and separate local keys| DEV
+    APP -->|Cognito access token and API requests| GW
+    APP -->|Discover HT_MODEL_SERIAL and join SoftAP| DEV
+    DEV -->|Serial, MAC, model, firmware and attestation-key fingerprint over local TLS| APP
+    API -->|CreateProvisioningClaim| CLAIM
+    CLAIM -->|Temporary claim credentials| API
+    HOOK -->|Validate serial, MAC, model, verified proof and reservation| DB
+    API -->|Signed grant and temporary claim via HTTPS| APP
+    APP -->|Wi-Fi and activation material via local TLS| DEV
+    DEV -->|MQTT over TLS with temporary claim then operational certificate| BROKER
+    RULE -->|Authenticated device events| API
+    API -->|Authorized remote commands| BROKER
 ```
 
-## Component Responsibilities
+## 2. Main Network Paths
 
-| Component | Responsibility | Status / Notes |
-|---|---|---|
-| Mobile Application | User interface, authentication flow, onboarding and device operations | Application requirements documented; API and LAN details TBD |
-| Amazon Cognito | User identity, registration/authentication and token issuance | Defined responsibility |
-| Backend APIs | Validate authenticated requests, enforce device access and coordinate cloud operations | Required platform layer; exact API hosting and service design TBD |
-| Application Database | Store device records, application configuration and user-device associations | Logical data requirements documented; database technology/schema TBD |
-| AWS IoT Core | Device MQTT communication and cloud device connectivity | Planned cloud device communication service |
-| Device Shadow | Maintain cloud-desired and device-reported state | Proposed fields and synchronization documented in IoT Core page |
-| AWS Lambda | Backend processing / orchestration | Planned; triggers and responsibilities TBD |
-| Amazon SQS | Asynchronous message queueing | Planned; producers, consumers and queue design TBD |
-| Device Firmware | Execute relay operations and communicate with LAN/cloud paths | V1 firmware workflow documented |
+- **Provisioning:** Mobile app ↔ temporary device SoftAP using local HTTPS. App ↔ API Gateway over an internet path for authentication, eligibility and activation authorization.
+- **Local control:** Mobile app ↔ device over the home LAN using its serial-derived mDNS hostname and local HTTPS certificate DNS SAN. This does not require internet or AWS IoT Core. mDNS and local-network permission behaviour are production validation items.
+- **Remote control:** Mobile app ↔ API Gateway/backend ↔ AWS IoT Core MQTT ↔ device.
+- **Device cloud:** Device ↔ AWS IoT Core using MQTT over TLS and its unique operational X.509 certificate.
+- **Manufacturing:** Factory station ↔ manufacturing service ↔ application database and manufacturing CA. The database stores the serial-to-MAC mapping and local TLS certificate fingerprint.
 
-## Communication Paths
+The V1 SoftAP SSID is `HT_<MODEL>_<SERIAL>`. The permanent manufacturer serial is the only onboarding-related identifier printed on the enclosure for service traceability, but the customer never enters or scans it. The app discovers by model prefix, joins SoftAP, and reads the authoritative serial and MAC through the local HTTPS endpoint. The per-device local TLS certificate authenticates that endpoint; a separate device-attestation key signs a backend challenge. Neither serial, MAC nor SSID is an authentication factor.
 
-### Cloud Path
+## 3. AWS Resource Timing
 
-1. The user authenticates through Amazon Cognito.
-2. The mobile application sends authenticated requests to backend APIs.
-3. Backend APIs validate the token and check the user's access to the requested device.
-4. The backend reads or updates application-level device records in the application database.
-5. Cloud device operations and state access use AWS IoT Core and the device communication contract.
-6. Device firmware exchanges MQTT messages with AWS IoT Core and reports device state through the Device Shadow.
+| Resource | Created when |
+|---|---|
+| Serial and factory inventory record | Factory personalization and passing tests |
+| Local HTTPS server certificate and device-attestation key | Factory personalization and inventory registration |
+| Pending activation session | Authenticated user starts Add Device |
+| Activation reservation | Backend validates device identity and available lifecycle status |
+| Temporary Fleet Provisioning claim | Backend calls `CreateProvisioningClaim` after reservation and device proof |
+| Permanent AWS IoT certificate | Device submits a CSR using the temporary claim |
+| AWS IoT Thing | `RegisterThing` succeeds through the provisioning template |
+| Device Shadow document | First accepted Shadow update |
+| Customer ownership association | Backend finalizes after verifying Thing/certificate registration |
 
-The exact API endpoints, MQTT command flow, acknowledgements and backend-to-IoT integration are to be defined in their respective contracts.
+## 4. Services and Boundaries
 
-### Local LAN Path
+| Service | Responsibility |
+|---|---|
+| Manufacturing station/service | Assign permanent serial, read station MAC, personalize firmware/identity, run tests and register factory inventory |
+| Manufacturing CA | Issue per-device local HTTPS server certificates; implementation may use AWS Private CA or another approved CA |
+| Amazon Cognito | User identity and token issuance |
+| API Gateway | HTTPS API entry and JWT authorization |
+| Backend Lambda/services | User/device authorization, activation sessions, atomic reservations, commands and event processing |
+| Application DB | Factory inventory, serial-to-MAC mapping, activation sessions, ownership and settings |
+| AWS KMS | Protect the backend activation-grant signing key |
+| AWS IoT Core | Fleet Provisioning, Thing registry, X.509 authentication, MQTT and Device Shadow |
+| Pre-provisioning Lambda | Validate serial, MAC, model, factory status and active reservation before provisioning |
+| AWS IoT Rules | Route device events to backend event handlers |
+| CloudWatch and CloudTrail | Operational monitoring and control-plane audit |
 
-When the mobile application and device are on the same reachable local network, the application can communicate directly with the device. This path does not depend on Cognito, backend APIs, the application database or AWS IoT Core being reachable at that moment. Local authorization and LAN transport/discovery mechanisms remain TBD. Device state changes made locally are synchronized to AWS IoT Core when cloud connectivity is available, as defined in the firmware and IoT Core documentation.
+## 5. Scope
 
-### Planned Asynchronous Processing
+SQS is not required for synchronous activation, LAN control or relay command delivery. Introduce it only for a defined asynchronous workload that requires buffering and decoupling. Do not add services without an identified trigger, consumer and failure policy.
 
-AWS Lambda and Amazon SQS are included because they are referenced in the project plan. Their exact triggers, producer/consumer relationships, processing responsibilities, retry behaviour and message schemas have not yet been specified. They are therefore shown as planned services without an assumed connection to a specific event source or workflow.
+### References
 
-## Open Architecture Decisions
-
-| ID | Decision | Status |
-|---|---|---|
-| CLOUD-01 | Backend API hosting and API gateway/service layout | TBD |
-| CLOUD-02 | API endpoint and request/response contracts | TBD |
-| CLOUD-03 | Backend-to-IoT Core command and state integration | TBD |
-| CLOUD-04 | Lambda responsibilities, triggers and execution flow | TBD |
-| CLOUD-05 | SQS queue type, producers, consumers and message contracts | TBD |
-| CLOUD-06 | Backend authorization and device-ownership checks | TBD |
-| CLOUD-07 | Cloud-side retries, error handling and observability | TBD |
-| CLOUD-08 | Network boundaries, secrets and service permissions | TBD |
-
-## Related Documents
-
-- [Cloud](Cloud)
-- [Platform Requirements](../01-Foundation/Platform-Requirements)
-- [Device Onboarding and Provisioning](../02-Firmware/Device-Onboarding-and-Provisioning)
-- [Firmware Cloud Communication Contract](../02-Firmware/Firmware-Cloud-Communication-Contract)
-- [IoT Core](../03-IoT-Core/IoT-Core)
-- [Database](../04-Database/Database)
-- [Mobile App](../06-Mobile-App/Mobile-App)
+- [AWS Fleet Provisioning](https://docs.aws.amazon.com/iot/latest/developerguide/provision-wo-cert.html)
+- [AWS pre-provisioning hooks](https://docs.aws.amazon.com/iot/latest/developerguide/pre-provisioning-hook.html)
+- [AWS IoT security best practices](https://docs.aws.amazon.com/iot/latest/developerguide/security-best-practices.html)
+- [ESP8266 SoftAP configuration](https://docs.espressif.com/projects/esp8266-rtos-sdk/en/latest/api-reference/wifi/esp_wifi.html)

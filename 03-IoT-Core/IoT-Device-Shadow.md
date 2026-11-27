@@ -1,5 +1,7 @@
 # AWS IoT Device Shadow
 
+The associated Thing name is `HT_<MODEL>_<SERIAL>`. Permanent product identity (`serialNumber`) and hardware interface identity (`macAddress`) are static registry/factory metadata. Dynamic firmware version, connectivity and relay output belong in reported state.
+
 ## 1. Purpose
 
 The Device Shadow stores the latest durable desired configuration and the latest device-reported state. It is not a command queue and should not be used to retain momentary relay actions.
@@ -71,4 +73,4 @@ This is the V1 logical contract; implementation must validate AWS Shadow documen
 4. Configuration deltas are processed by version; the device downloads/applies the versioned schedule snapshot and reports the applied `scheduleVersion`. Stale versions are ignored.
 5. Commands are not retained. An MQTT command is accepted only while the device is connected, acknowledged by `commandId` and processed idempotently.
 
-Static hardware identity (`macAddress`, model and revision) belongs in Thing attributes, not duplicated in the Shadow. The device's relay output is authoritative for actual state. Relay state is not physical gate-position feedback.
+Static hardware identity (`serialNumber`, `macAddress`, model and revision) belongs in Thing attributes, not duplicated in the Shadow. The device's relay output is authoritative for actual state. Relay state is not physical gate-position feedback.
