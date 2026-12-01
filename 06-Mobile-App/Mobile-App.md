@@ -11,6 +11,10 @@
 - On the home LAN, resolve `ht-<serial-lowercase>.local` through mDNS and use HTTPS with the matching device-certificate DNS SAN. Validate local-network permission and mDNS support on each supported Android/iOS version.
 - Display device name, location, connectivity, firmware version and relay-reported state.
 
+## Screen Inventory
+
+The V1 screen list and navigation flows are documented in [Mobile App Page Inventory](Mobile-App-Page-Inventory). It covers authentication, Home, SoftAP discovery and activation, device control, inching, scheduling, device management and account screens.
+
 ## Device Identity
 
 The serial number is the permanent manufacturer-issued product identity. It is printed on the enclosure for service traceability, but the customer does not type or scan it. The app discovers the SoftAP by model prefix and reads the authoritative serial from the authenticated device-information endpoint. MAC address is a secondary hardware attribute. Serial, MAC and SSID are not authentication secrets.
