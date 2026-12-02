@@ -44,3 +44,8 @@ BLE may be considered as an alternative provisioning transport for future hardwa
 
 - [Android Wi-Fi network request API](https://developer.android.com/develop/connectivity/wifi/wifi-suggest)
 - [Apple Wi-Fi configuration](https://developer.apple.com/documentation/networkextension/wi-fi-configuration)
+
+## Related Documents
+
+- [Mobile App Workflow](Mobile-App-Workflow)
+- [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference)

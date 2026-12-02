@@ -25,4 +25,4 @@ The backend decides whether the authenticated Cognito `sub` can view/control a r
 
 The serial-derived mDNS hostname is a proposed V1 LAN-discovery contract and must pass interoperability testing on the production ESP8285 firmware and supported phones before release.
 
-See [App Onboarding Flow](App-Onboarding-Flow), [Cloud Security and Authentication](Cloud-Security-and-Authentication) and [Device Activation and Claiming](Device-Activation-and-Claiming).
+See [Mobile App Workflow](Mobile-App-Workflow), [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference), [App Onboarding Flow](App-Onboarding-Flow), [Cloud Security and Authentication](Cloud-Security-and-Authentication) and [Device Activation and Claiming](Device-Activation-and-Claiming).

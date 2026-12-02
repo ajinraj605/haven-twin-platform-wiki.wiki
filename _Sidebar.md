@@ -36,8 +36,10 @@
 ## 06 · Mobile App
 - [Mobile App](Mobile-App)
 - [Mobile App Page Inventory](Mobile-App-Page-Inventory)
-- [App Onboarding Flow](App-Onboarding-Flow)
 - [Mobile App Mockups](Mobile-App-Mockups)
+- [Mobile App Workflow](Mobile-App-Workflow)
+- [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference)
+- [App Onboarding Flow](App-Onboarding-Flow)
 
 ## 07 · Appendix
 - [Appendix](Appendix)

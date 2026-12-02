@@ -306,3 +306,5 @@ The following items require product decisions before implementation:
 - [Device Ownership and Deprovisioning](Device-Ownership-and-Deprovisioning)
 - [Cloud Security and Authentication](Cloud-Security-and-Authentication)
 - [Database Data Model](Database-Data-Model)
+- [Mobile App Workflow](Mobile-App-Workflow)
+- [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference)

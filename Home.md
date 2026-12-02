@@ -29,7 +29,7 @@ V1 targets the **Sonoff RE5V1C (ESP8285)** with custom firmware replacing the st
 | IoT Core | [IoT Core](IoT-Core) | Thing identity, Shadow and MQTT contracts |
 | Database | [Database](Database) | Factory inventory, activation and ownership data |
 | Cloud | [Cloud](Cloud) | Architecture, end-to-end service flow and security |
-| Mobile App | [Mobile App](Mobile-App) | Onboarding and user-facing control |
+| Mobile App | [Mobile App](Mobile-App), [Workflow](Mobile-App-Workflow), [API Reference](Mobile-App-to-Cloud-API-Reference) | User journey and mobile-to-cloud interfaces |
 | Appendix | [Appendix](Appendix) | Security constraints, decisions and references |
 
 ## Development Rules
@@ -39,10 +39,11 @@ V1 targets the **Sonoff RE5V1C (ESP8285)** with custom firmware replacing the st
 3. Use [Thing Registry and Device Identity](IoT-Thing-Registry-and-Identity) for serial number, MAC address and AWS Thing naming.
 4. Use [Database Data Model](Database-Data-Model) for application-side records.
 5. Use [Cloud End-to-End Flow](Cloud-End-to-End-Flow) and [Cloud Security and Authentication](Cloud-Security-and-Authentication) for backend and security behaviour.
-6. Do not store user passwords, AWS IAM credentials or device private keys in the application database.
-7. Do not treat the serial number, MAC address or SoftAP SSID as a secret or proof of ownership.
-8. Do not treat relay output state as physical gate/equipment state.
-9. Update one authoritative page and link to it; avoid duplicating full schemas across sections.
+6. Use [Mobile App Workflow](Mobile-App-Workflow) for the app journey and [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference) for proposed mobile-facing routes.
+7. Do not store user passwords, AWS IAM credentials or device private keys in the application database.
+8. Do not treat the serial number, MAC address or SoftAP SSID as a secret or proof of ownership.
+9. Do not treat relay output state as physical gate/equipment state.
+10. Update one authoritative page and link to it; avoid duplicating full schemas across sections.
 
 ## Hardware Security Constraint
 

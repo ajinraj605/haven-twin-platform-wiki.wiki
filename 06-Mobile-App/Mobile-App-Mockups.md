@@ -52,6 +52,8 @@ Covers device information, ownership release, profile and account settings (APP-
 Covers device configuration and sign-out (APP-16 and APP-20).
 
 ## Related Pages
+- [Mobile App Workflow](Mobile-App-Workflow)
+- [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference)
 
 - [Mobile App](https://github.com/ajinraj605/haven-twin-platform-wiki/wiki/Mobile-App)
 - [App Onboarding Flow](https://github.com/ajinraj605/haven-twin-platform-wiki/wiki/App-Onboarding-Flow)
