@@ -40,6 +40,8 @@
 - [Mobile App Workflow](Mobile-App-Workflow)
 - [Mobile App to Cloud API Reference](Mobile-App-to-Cloud-API-Reference)
 - [App Onboarding Flow](App-Onboarding-Flow)
+- [Mobile App API Details](Mobile-App-API-Details)
+- [Schedules and Automation Rules](Schedules-and-Automation-Rules)
 
 ## 07 · Appendix
 - [Appendix](Appendix)
